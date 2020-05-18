@@ -1304,11 +1304,11 @@
 			const cameraJoystick = (function(){
 
 				var joystickControls = document.createElement( "div" );
-				joystickControls.id = "joystick-controls-2";
+				joystickControls.id = "joystick-controls-1";
 				joystickControls.classList.add("joystick-controls");
 				document.body.appendChild( joystickControls );
 
-				var joystick = new virtualInput.Joystick( $( "#joystick-controls-2" ), 94, { id: "joystick2" } );
+				var joystick = new virtualInput.Joystick( $( "#joystick-controls-1" ), 94, { id: "joystick1" } );
 
 				joystick.update = function(){
 
@@ -1546,9 +1546,9 @@
 						//	if ( entity.JumpOnly ) break;
 							var rad = THREE.Math.degToRad( 360 );
 							var cameraFrontAngle = cameraControls.getFrontAngle();
-							var characterFrontAngle = entity.KeyInputControl.frontAngle;
+							var keyInputFrontAngle = entity.KeyInputControl.frontAngle;
 						//	synch keybord input and camera controls input.
-							entity.Controller.direction = rad - cameraFrontAngle + characterFrontAngle;
+							entity.Controller.direction = rad - cameraFrontAngle + keyInputFrontAngle;
 						} break;
 
 					}
@@ -1562,17 +1562,17 @@
 		<script>
 
 		//	## JoystickControllerStateSystem.
-		//	VirtualJoystick => JoystickControllerStateSystem();
+		//	VirtualJoystick modifies the state of Character Controller component.
 		//	VirtualJoystick + Controller + (event) => JoystickControllerStateSystem.
 
 			const virtualJoystick = (function(){
 
 				var joystickControls = document.createElement( "div" );
-				joystickControls.id = "joystick-controls-1";
+				joystickControls.id = "joystick-controls-2";
 				joystickControls.classList.add("joystick-controls");
 				document.body.appendChild( joystickControls );
 
-				var joystick = new virtualInput.Joystick( $( "#joystick-controls-1" ), 94, { id: "joystick1" } );
+				var joystick = new virtualInput.Joystick( $( "#joystick-controls-2" ), 94, { id: "joystick2" } );
 
 				joystick.addEventListener( "active", function(e) { 
 					SystemManager.prototype.active(e, entities);
@@ -1582,23 +1582,12 @@
 					SystemManager.prototype.disactive(e, entities);
 				});
 
-			//	joystick.update = JoystickControllerStateSystem;
-
-			//	(function update(){
-			//		if ( joystick.isActive ) joystick.update();
-			//		SystemManager.prototype.frameId = requestAnimationFrame( update );
-			//	})();
-
 				return joystick;
 
 			})();
 
 		//	Add virtualJoystick component to localPlayer entity.
 			localPlayer.VirtualJoystick = virtualJoystick; // bypass add() method.
-
-			function VirtualJoystickUpdateSystem(entities){
-
-			}
 
 			function JoystickControllerStateSystem(e, entities){
 
@@ -1629,21 +1618,15 @@
 				while ( collected.length ){
 
 					if ( e && e.type ) { 
-						update( collected.shift() ); 
+						stateUpdate( collected.shift() ); 
 						return; 
 					}
 
-					(function( entity ){
-						if ( !entity.VirtualJoystick.isActive ) return;
-						var rad = THREE.Math.degToRad( 270 );
-						var joystickAngle = entity.VirtualJoystick.angle;
-						var cameraFrontAngle = cameraControls.getFrontAngle()
-						entity.Controller.direction = rad - cameraFrontAngle + joystickAngle;
-					})( collected.shift() );
+					directionUpdate( collected.shift() );
 
 				}
 
-				function update(entity){
+				function stateUpdate(entity){
 
 					if ( entity.JumpOnly ) return;
 					if ( entity.Controller.isJumping ) return;
@@ -1662,6 +1645,14 @@
 
 					}
 
+				}
+
+				function directionUpdate( entity ){
+					if ( !entity.VirtualJoystick.isActive ) return;
+					var rad = THREE.Math.degToRad( 270 );
+					var joystickAngle = entity.VirtualJoystick.angle;
+					var cameraFrontAngle = cameraControls.getFrontAngle()
+					entity.Controller.direction = rad - cameraFrontAngle + joystickAngle;
 				}
 
 			}
