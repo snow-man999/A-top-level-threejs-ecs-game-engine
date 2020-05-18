@@ -1179,15 +1179,34 @@
 
 			};
 
-		//	Timeout - Intervals
+		//	Intervals.
 
 			SystemManager.prototype.timeout = function(entities){
 				//	Define timeout systems order.
 			}
 
-			SystemManager.prototype.intervals = function(entities){
+			SystemManager.prototype.interval = function(entities){
 				//	Define interval systems order.
 			}
+
+		//	Runtime.
+
+			SystemManager.prototype.runtime = function(){
+
+				var manager = this;
+				var frameId = this.frameId;
+
+				(function runtime(){
+
+					var dt = clock.getDelta();
+					var elapsed = clock.getElapsedTime();
+					frameId = requestAnimationFrame( runtime );
+
+					manager.update(dt, entities);
+
+				})();
+			
+			};
 
 		</script>
 
@@ -1431,7 +1450,6 @@
 						entity.KeyInputControl,
 					];
 
-				//	Validation.
 					if ( systemValidator(components) ) {
 						collected.push(entity);
 						collectId.push(entity._id);
@@ -1618,19 +1636,7 @@
 
 		//	Main Loop.
 
-		//	const clock = new THREE.Clock();
-
-			(function runtime(){
-
-				var dt = clock.getDelta();
-				var elapsed = clock.getElapsedTime();
-
-				SystemManager.prototype.frameId = requestAnimationFrame( runtime );
-
-				SystemManager.prototype.update(dt, entities);
-
-			})();
-			
+			SystemManager.prototype.runtime();
 
 		//	Interval/Timeout.
 
