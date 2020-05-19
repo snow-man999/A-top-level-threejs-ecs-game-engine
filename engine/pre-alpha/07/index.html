@@ -111,6 +111,25 @@
 				return this.toString().replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1,");
 			};
 
+		//	save_file.js
+
+			function saveString( text, filename ) {
+				save( new Blob( [ text ], { type: "text/plain" } ), filename );
+			}
+
+			function saveArrayBuffer( buffer, filename ) {
+				save( new Blob( [ buffer ], { type: "application/octet-stream" } ), filename );
+			}
+
+			function save( blob, filename ) {
+
+				var link = document.createElement( "a" );
+				link.href = URL.createObjectURL( blob );
+				link.download = filename || "untitled";
+				link.click();
+
+			}
+
 		//	round.js
 			function round(number, precision) {
 				var shift = function (number, precision, reverseShift) {
@@ -136,7 +155,7 @@
 				arr.splice(new_index, 0, arr.splice(old_index, 1)[0]);
 			}
 
-		//	deepCopy.js
+		//	deep_copy.js
 			function deepCopy(obj) {
 				if (Object.prototype.toString.call(obj) === "[object Array]") {
 					var out = [], i = 0, len = obj.length;
@@ -1011,7 +1030,27 @@
 		//	and "render" state. It also fires the systems of every
 		//	"event", "signal" or watched observers.
 
-			function SystemManager(){};
+			function SystemManager(){
+				this.frameId;
+			};
+
+			//	return {
+			//		get requestAnimationFrameId(){
+			//			return this.frameId;
+			//		},
+			//		get initSystems(){},
+			//		get updateSystems(){},
+			//		get renderSystems(){},
+			//		get keyInputSystems(){},
+			//		get joystickSystems(){},
+			//		get mouseEventSystems(){},
+			//		get dragEventSystems(){},
+			//		get touchEventSystems(){},
+			//		get eventObjectSystems(){},
+			//		get windowEventSystems(){},
+			//		get timeoutSystems(){},
+			//		get intervalSystems(){},
+			//	}
 
 			SystemManager.prototype.frameId = 0;
 			SystemManager.prototype.isSystemManager = true;
@@ -1276,134 +1315,6 @@
 
 		</script>
 
-		<script>
-
-		//	## Local Player entity.
-
-		//	localPlayer is an entity instance.
-			const localPlayer = new Entity(); // entity instance.
-
-			(function(entity){
-
-			//	localPlayer must have a object3d component.
-
-				var object3d = (function(){
-					var component = new THREE.Object3D();
-					component.name = "local player";
-					component.isComponent = true;
-				//	Add object to scene.
-					scene.add( component );
-					return component;
-				})();
-
-			//	Add component to entity.
-				entity.Object3D = object3d; // bypass add() method.
-
-			//	localPlayer may be cameraLight's target.
-				cameraLight.target = entity.Object3D;
-
-			//	localPlayer must have a controller component.
-
-				const controller = (function(object, radius){
-				//	Create controller component instance.
-					var component = new MW.CharacterController(object, radius);
-					component.movementSpeed = 10;
-					component.maxSlopeGradient = 0.5;
-					component.isComponent = true;
-				//	Add controller to world.
-					world.add( component ); // important!
-					return component;
-				})( entity.Object3D, 1.7/2 );
-
-			//	Add component to entity.
-				entity.Controller = controller; // bypass add() method.
-
-			//	localPlayer can have a helper component.
-
-				var helper = (function(radius){
-					var component = new THREE.Mesh(
-						new THREE.SphereGeometry( radius, 8, 6 ),
-						new THREE.MeshBasicMaterial( { color: 0xff0000,  wireframe: true} )
-					);
-					component.name = "localPlayer helper";
-					component.isComponent = true;
-				//	Add helper to scene.
-					entity.Object3D.add( component );
-					return component;
-				})(1.7/2);
-
-			//	Add component to entity.
-			//	localPlayer.add( localPlayerHelper );
-				entity.Helper = helper; // bypass add() method.
-
-			//	As we see in "LocalPlayerRotationUpdateSystem", we need a "Rotation" and  
-			//	a "Direction" component to pass the "systemValidator()" of the system and
-			//	trigger  the update function. We bypass the entity.add() method.
-
-				entity.Rotation = object3d.rotation; // bypass add() method.
-				entity.Direction = controller.direction; // bypass add() method.
-
-			//	localPlayer.Object3D component takes now controls of cameraControls.
-				cameraControls.trackObject = entity.Object3D;
-
-			})( localPlayer );
-
-		//	localPlayer has a system that updates object3d rotation.
-		//	Object3D + Rotation + Direction + Controller => LocalPlayerRotationUpdateSystem()
-
-		//	(function update(){
-		//		SystemManager.prototype.frameId = requestAnimationFrame( update );
-		//		localPlayer.rotation.y = localPlayerController.direction + Math.PI; // important!
-		//	})();
-
-			function LocalPlayerRotationUpdateSystem(entities){
-
-				var system = arguments.callee.name;
-				var collected = [], collectId = [];
-
-			//	Collect entities.
-				for (var i = 0; i < entities.length; i++){
-
-					var entity = entities[i];
-
-					var components = [
-						entity.Object3D,
-						entity.Rotation,
-						entity.Direction,
-						entity.Controller,
-					];
-
-					if ( systemValidator(components) ) {
-						collected.push(entity);
-						collectId.push(entity._id);
-					}
-				}
-
-				if ( !collected.length ) return;
-			//	debugMode && console.log( syslogcid( system, collectId ) );
-
-				while ( collected.length ){
-					update( collected.shift() );
-				}
-
-				function update( entity ){
-					entity.Rotation.y = entity.Direction = entity.Controller.direction + Math.PI; // important!
-				}
-			}
-
-		//	Push localPlayer entity.
-			entities.push( localPlayer ); // important!
-
-		//	Debuging.
-		//	(function update(){
-		//		requestAnimationFrame( update );
-		//		LocalPlayerRotationUpdateSystem([localPlayer]); // important!
-		//	})();
-
-		//	TODO: a system to change controller object (when click something?).
-
-		</script>
-
 
 		<script>
 
@@ -1432,9 +1343,6 @@
 				SystemManager.prototype.movekeychange(e, entities);
 			});
 
-		//	Add keyInputControl component to localPlayer entity.
-			localPlayer.KeyInputControl = keyInputControls; // bypass add() method.
-
 			function KeyInputControllerStateSystem(e, entities){
 
 				var system = arguments.callee.name;
@@ -1449,6 +1357,8 @@
 						entity.Controller,
 						entity.KeyInputControl,
 					];
+
+				//	debugMode && console.log( components );
 
 					if ( systemValidator(components) ) {
 						collected.push(entity);
@@ -1498,10 +1408,6 @@
 
 			}
 
-		</script>
-
-		<script>
-
 		//	## VirtualJoystickControl System.
 		//	VirtualJoystick modifies the state of Character Controller component.
 		//	VirtualJoystick + Controller + (event) => JoystickControllerStateSystem.
@@ -1527,9 +1433,6 @@
 
 			})();
 
-		//	Add virtualJoystick component to localPlayer entity.
-			localPlayer.VirtualJoystick = virtualJoystick; // bypass add() method.
-
 			function JoystickControllerStateSystem(e, entities){
 
 				var system = arguments.callee.name;
@@ -1545,7 +1448,8 @@
 						entity.VirtualJoystick,
 					];
 
-				//	Validation.
+				//	debugMode && console.log( components );
+
 					if ( systemValidator(components) ) {
 						collected.push(entity);
 						collectId.push(entity._id);
@@ -1597,18 +1501,271 @@
 
 			}
 
-
 		//	## JumbButton System.
 
 			const jumpButton = (function(){
 
 				var button = new virtualInput.Button( $( "#joystick-controls-1" ), 58, { id: "jumpButton", label: "<b>JUMP</b>" } );
 
+				var interval;
+			//	Because "press" event fires twice, we use 
+			//	the clearTimeout method to get only the last "press" event.
 				button.addEventListener( "press", function(e) { 
-					SystemManager.prototype.press(e, entities);
+					clearTimeout( interval );
+					interval = setTimeout(function(){
+					//	debugMode && console.log(e);
+						SystemManager.prototype.press(e, entities);
+					})
 				});
 
+				return button;
+
 			})();
+
+		</script>
+
+		<script>
+
+		//	## ControlledObject3D entity.
+
+		//	controlledObject is an entity instance.
+			var controlledObject = new Entity(); // entity instance.
+
+			(function(entity){
+
+			//	controlled object must have a object3d component.
+
+				var object3d = (function(){
+					var component = new THREE.Object3D();
+					component.name = "local player";
+					component.isComponent = true;
+				//	Add object to scene.
+					scene.add( component );
+					return component;
+				})();
+
+			//	Add component to entity.
+				entity.Object3D = object3d; // bypass add() method.
+
+			//	controlled object must have a user controller component.
+
+				const controller = (function(object, radius){
+				//	Create controller component instance.
+					var component = new MW.CharacterController(object, radius);
+					component.movementSpeed = 10;
+					component.maxSlopeGradient = 0.5;
+					component.isComponent = true;
+				//	Add controller to world.
+					world.add( component ); // important!
+					return component;
+				})( entity.Object3D, 1.7/2 );
+
+			//	Add component to entity.
+				entity.Controller = controller; // bypass add() method.
+
+			//	controlled object can have a bounding sphere helper component.
+
+				var helper = (function(radius){
+					var component = new THREE.Mesh(
+						new THREE.SphereGeometry( radius, 8, 6 ),
+						new THREE.MeshBasicMaterial( { color: 0xff0000,  wireframe: true} )
+					);
+					component.name = "localPlayer helper";
+					component.isComponent = true;
+				//	Add helper to scene.
+					entity.Object3D.add( component );
+					return component;
+				})(1.7/2);
+
+			//	Add component to entity.
+				entity.Helper = helper; // bypass add() method.
+
+			//	As we see in "ControlledObjectRotationSystem", we need a "Rotation" and  
+			//	a "Direction" component to pass the "systemValidator()" of the system and
+			//	trigger the update function.
+				entity.Rotation = object3d.rotation; // bypass add() method.
+				entity.Direction = controller.direction; // bypass add() method.
+
+			//	Add KeyInputControl and VirtualJoystick components to make entity controlable.
+				entity.VirtualJoystick = virtualJoystick; // bypass add() method.
+				entity.KeyInputControl = keyInputControls; // bypass add() method.
+
+			//	controlledObject.Object3D component takes now control of cameraControls component.
+				cameraControls.trackObject = entity.Object3D;
+
+			})( controlledObject );
+
+		//	Push controlledObject entity.
+			entities.push( controlledObject ); // important!
+
+		//	controlledObject need a system to update the object3d component rotation.
+		//	Object3D + Rotation + Direction + Controller => ControlledObjectRotationSystem()
+
+		//	Debugging test.
+		//	(function update(){
+		//		SystemManager.prototype.frameId = requestAnimationFrame( update );
+		//		controlledObject.rotation.y = localPlayerController.direction + Math.PI; // important!
+		//	})();
+
+			function LocalPlayerRotationUpdateSystem(entities){
+
+				var system = arguments.callee.name;
+				var collected = [], collectId = [];
+
+			//	Collect entities.
+				for (var i = 0; i < entities.length; i++){
+
+					var entity = entities[i];
+
+					var components = [
+						entity.Object3D,
+						entity.Rotation,
+						entity.Direction,
+						entity.Controller,
+					];
+
+					if ( systemValidator(components) ) {
+						collected.push(entity);
+						collectId.push(entity._id);
+					}
+				}
+
+				if ( !collected.length ) return;
+			//	debugMode && console.log( syslogcid( system, collectId ) );
+
+				while ( collected.length ){
+					update( collected.shift() );
+				}
+
+				function update( entity ){
+					entity.Rotation.y = entity.Direction = entity.Controller.direction + Math.PI; // important!
+				}
+			}
+
+		//	Debuging.
+		//	(function update(){
+		//		requestAnimationFrame( update );
+		//		LocalPlayerRotationUpdateSystem([localPlayer]); // important!
+		//	})();
+
+		//	TODO: a system to change controller object (when click something?).
+
+		</script>
+
+
+		<script>
+/*
+		//	localPlayer is an entity instance.
+			const localPlayer = new Entity(); // entity instance.
+
+			(function(entity){
+
+				var loader = new THREE.FBXLoader();
+				loader.load( "/ecs/fbx/Idle (2).fbx", function( group ){
+
+				//	Group have two children component:
+				//	an armature component and a skinned mesh component.
+				//	All children in group have scale 100. We fix this:
+					group.traverse(function( child ){
+						var s = 1; 
+						if ( child.scale !== undefined ) {
+							child.scale.set(s,s,s);
+						}
+					});
+
+					debugMode && console.log( group );
+ 
+				//	Add component to entity.
+					entity.Group = group;  // bypass add() method.
+
+				});
+
+			//	localPlayer may be cameraLight's target.
+				cameraLight.target = entity.Object3D;
+
+			//	localPlayer must have a controller component.
+
+				const controller = (function(object, radius){
+				//	Create controller component instance.
+					var component = new MW.CharacterController(object, radius);
+					component.movementSpeed = 10;
+					component.maxSlopeGradient = 0.5;
+					component.isComponent = true;
+				//	Add controller to world.
+					world.add( component ); // important!
+					return component;
+				})( entity.Group, 1.7/2 );
+
+			//	Add component to entity.
+				entity.Controller = controller; // bypass add() method.
+
+			//	localPlayer can have a helper component.
+
+				var helper = (function(radius){
+					var component = new THREE.Mesh(
+						new THREE.SphereGeometry( radius, 8, 6 ),
+						new THREE.MeshBasicMaterial( { color: 0xff0000,  wireframe: true} )
+					);
+					component.name = "localPlayer helper";
+					component.isComponent = true;
+				//	Add helper to scene.
+					entity.Object3D.add( component );
+					return component;
+				})(1.7/2);
+
+			//	Add component to entity.
+				entity.Helper = helper; // bypass add() method.
+
+			//	As we see in "LocalPlayerRotationUpdateSystem", we need a "Rotation" and  
+			//	a "Direction" component to pass the "systemValidator()" of the system and
+			//	trigger  the update function. We bypass the entity.add() method.
+
+				entity.Rotation = object3d.rotation; // bypass add() method.
+				entity.Direction = controller.direction; // bypass add() method.
+
+			//	localPlayer.Object3D component takes now controls of cameraControls.
+				cameraControls.trackObject = entity.Group;
+
+				console.log( entity );
+
+			})( localPlayer );
+
+			function LocalPlayerRotationUpdateSystem(entities){
+
+				var system = arguments.callee.name;
+				var collected = [], collectId = [];
+
+			//	Collect entities.
+				for (var i = 0; i < entities.length; i++){
+
+					var entity = entities[i];
+
+					var components = [
+						entity.Object3D,
+						entity.Rotation,
+						entity.Direction,
+						entity.Controller,
+					];
+
+					if ( systemValidator(components) ) {
+						collected.push(entity);
+						collectId.push(entity._id);
+					}
+				}
+
+				if ( !collected.length ) return;
+			//	debugMode && console.log( syslogcid( system, collectId ) );
+
+				while ( collected.length ){
+					update( collected.shift() );
+				}
+
+				function update( entity ){
+					entity.Rotation.y = entity.Direction = entity.Controller.direction + Math.PI; // important!
+				}
+			}
+
+*/
 
 		</script>
 
