@@ -2130,6 +2130,10 @@
 
 			}
 
+		</script>
+
+		<script>
+
 		//	## EditorControllableTranslateSystem
 
 			//	!!! SOS !!!  VERY IMPORTANT! !!! SOS !!!
@@ -2191,22 +2195,38 @@
 
 					try {
 
+					//	Move up/down.
+					//	if ( keyboard.pressed("E") ) object.translateOnAxis( axisY,  0.01 ); // up,
+					//	if ( keyboard.pressed("Q") ) object.translateOnAxis( axisY, -0.01 ); // down,
+						if ( keyboard.pressed("E") || keyboard.pressed("Q") ) {
+
+							var rad = 0; // Math.PI;
+							var movementSpeed = Math.max(dt, 0.05);
+							var cameraFrontAngle = SystemManager.cameraControls.phi;
+							var keyboardFrontAngle = 0;
+							if ( keyboard.pressed("E") ) keyboardFrontAngle =  Math.PI/2;
+							if ( keyboard.pressed("Q") ) keyboardFrontAngle = -Math.PI/2;
+							var direction = rad - cameraFrontAngle + keyboardFrontAngle;
+							var directionOnAxisY = Math.sin(direction);
+							var y = directionOnAxisY * movementSpeed;
+							var velocity = new THREE.Vector3(0,y,0);
+							object.position.y += velocity.y; 
+
+						}
+
 						var UP = keyboard.pressed("up");       var W = keyboard.pressed("W");
 						var LEFT = keyboard.pressed("left");   var A = keyboard.pressed("A");
 						var DOWN = keyboard.pressed("down");   var S = keyboard.pressed("S");
 						var RIGHT = keyboard.pressed("right"); var D = keyboard.pressed("D")
 
-					//	var rad = 3 * Math.PI/4 // joystick input.
-						var rad = 2 * Math.PI;  // keyboard input.
-						var movementSpeed = Math.max(dt, 0.05);
-						var cameraFrontAngle = SystemManager.cameraControls.frontAngle;
-						var keyboardFrontAngle = SystemManager.keyboard.frontAngle;
-
-						if ( keyboard.pressed("E") ) object.translateOnAxis( axisY,  movementSpeed ); // up,
-						if ( keyboard.pressed("Q") ) object.translateOnAxis( axisY, -movementSpeed ); // down,
-
+					//	Move left/right/forward/backward
 						if ( entity.State.isRotating && ( UP || LEFT || DOWN || RIGHT ) ) {
 
+						//	var rad = 3 * Math.PI/4 // joystick input.
+							var rad = 2 * Math.PI;  // keyboard input.
+							var movementSpeed = Math.max(dt, 0.05);
+							var cameraFrontAngle = SystemManager.cameraControls.frontAngle;
+							var keyboardFrontAngle = SystemManager.keyboard.frontAngle;
 							var direction = rad - cameraFrontAngle + keyboardFrontAngle;
 							var directionOnAxisX = -Math.sin(direction);
 							var directionOnAxisZ = -Math.cos(direction);
@@ -2219,6 +2239,11 @@
 						} else if ( !entity.State.isRotating 
 							&& ( W || A || S || D || UP || LEFT || DOWN || RIGHT ) ) {
 
+						//	var rad = 3 * Math.PI/4 // joystick input.
+							var rad = 2 * Math.PI;  // keyboard input.
+							var movementSpeed = Math.max(dt, 0.05);
+							var cameraFrontAngle = SystemManager.cameraControls.frontAngle;
+							var keyboardFrontAngle = SystemManager.keyboard.frontAngle;
 							var direction = rad - cameraFrontAngle + keyboardFrontAngle;
 							var directionOnAxisX = -Math.sin(direction);
 							var directionOnAxisZ = -Math.cos(direction);
@@ -2229,6 +2254,10 @@
 							object.position.z += velocity.z;
 
 						}
+
+					//	Resets.
+						if ( keyboard.pressed("R") ) object.rotation.set(0,0,0);
+						if ( keyboard.pressed("F") ) object.setRotationFromQuaternion(camera.quaternion);
 
 					} catch(err){
 						debugMode && console.error( "SystemError:", system, err );
@@ -2270,7 +2299,7 @@
 				entity.State = {
 					editorMode:true,
 					isSelected:true,
-					isRotating:false,
+					isRotating:true,
 					isTranslating:true,
 				};
 
