@@ -1380,6 +1380,7 @@
 				(function update(){
 					SystemManager.prototype.requestFrameId = requestAnimationFrame( update );
 					SystemManager.cameraControls.update();
+					SystemManager.cameraControls.frontAngle = SystemManager.cameraControls.getFrontAngle();
 				})();
 
 				return SystemManager.cameraControls;
@@ -2129,6 +2130,28 @@
 
 			}
 
+		//	## EditorControllableTranslateSystem
+
+			//	!!! SOS !!!  VERY IMPORTANT! !!! SOS !!!
+
+			function translateOnScreenAxis( object ){
+			//	(from MW character controller).
+			//	var rad = 3 * Math.PI/4 // joystick input.
+				var rad = 2 * Math.PI;  // keyboard input.
+				var movementSpeed = 0.05; // (m/fps) => 5cm/fps
+				var cameraFrontAngle = SystemManager.cameraControls.frontAngle;
+				var keyboardFrontAngle = SystemManager.keyboard.frontAngle;
+				var direction = rad - cameraFrontAngle + keyboardFrontAngle;
+				var directionOnAxisX = -Math.sin(direction);
+				var directionOnAxisZ = -Math.cos(direction);
+				var x = directionOnAxisX * movementSpeed;
+				var z = directionOnAxisZ * movementSpeed;
+				var velocity = new THREE.Vector3(x,0,z);
+				object.position.x += velocity.x; 
+				object.position.z += velocity.z;
+			}
+			//	!!! SOS !!!  VERY IMPORTANT! !!! SOS !!!
+
 			function EditorControllableTranslateSystem(dt, entities){
 
 				var system = arguments.callee.name;
@@ -2168,41 +2191,42 @@
 
 					try {
 
-						var dist = Math.max(dt, 0.05);
+						var UP = keyboard.pressed("up");       var W = keyboard.pressed("W");
+						var LEFT = keyboard.pressed("left");   var A = keyboard.pressed("A");
+						var DOWN = keyboard.pressed("down");   var S = keyboard.pressed("S");
+						var RIGHT = keyboard.pressed("right"); var D = keyboard.pressed("D")
 
-						if ( keyboard.pressed("E") ) object.translateOnAxis( axisY,  dist ); // up,
-						if ( keyboard.pressed("Q") ) object.translateOnAxis( axisY, -dist ); // down,
+					//	var rad = 3 * Math.PI/4 // joystick input.
+						var rad = 2 * Math.PI;  // keyboard input.
+						var movementSpeed = Math.max(dt, 0.05);
+						var cameraFrontAngle = SystemManager.cameraControls.frontAngle;
+						var keyboardFrontAngle = SystemManager.keyboard.frontAngle;
 
-						if ( entity.State.isRotating ) {
+						if ( keyboard.pressed("E") ) object.translateOnAxis( axisY,  movementSpeed ); // up,
+						if ( keyboard.pressed("Q") ) object.translateOnAxis( axisY, -movementSpeed ); // down,
 
-							if ( keyboard.pressed("left") )  object.translateOnAxis( axisX, -dist ); // left,
-							if ( keyboard.pressed("right") ) object.translateOnAxis( axisX,  dist ); // right,
-							if ( keyboard.pressed("up") )    object.translateOnAxis( axisZ, -dist ); // forward,
-							if ( keyboard.pressed("down") )  object.translateOnAxis( axisZ,  dist ); // backward,
+						if ( entity.State.isRotating && ( UP || LEFT || DOWN || RIGHT ) ) {
 
-						} else {
+							var direction = rad - cameraFrontAngle + keyboardFrontAngle;
+							var directionOnAxisX = -Math.sin(direction);
+							var directionOnAxisZ = -Math.cos(direction);
+							var x = directionOnAxisX * movementSpeed;
+							var z = directionOnAxisZ * movementSpeed;
+							var velocity = new THREE.Vector3(x,0,z);
+							object.position.x += velocity.x; 
+							object.position.z += velocity.z;
 
-						//	move up/down/left/right/forward/backward (local coordinates)
-							if ( keyboard.pressed("A") || keyboard.pressed("left") )  object.translateOnAxis( axisX, -dist ); // left,
-							if ( keyboard.pressed("D") || keyboard.pressed("right") ) object.translateOnAxis( axisX,  dist ); // right,
-							if ( keyboard.pressed("W") || keyboard.pressed("up") )    object.translateOnAxis( axisZ, -dist ); // forward,
-							if ( keyboard.pressed("S") || keyboard.pressed("down") )  object.translateOnAxis( axisZ,  dist ); // backward,
+						} else if ( !entity.State.isRotating 
+							&& ( W || A || S || D || UP || LEFT || DOWN || RIGHT ) ) {
 
-						//	move up/down/left/right/forward/backward (local coordinates)
-						//	if ( keyboard.pressed("E") )                              object.translateY(  dist ); // up,
-						//	if ( keyboard.pressed("Q") )                              object.translateY( -dist ); // down,
-						//	if ( keyboard.pressed("A") || keyboard.pressed("left") )  object.translateX( -dist ); // left,
-						//	if ( keyboard.pressed("D") || keyboard.pressed("right") ) object.translateX(  dist ); // right,
-						//	if ( keyboard.pressed("W") || keyboard.pressed("up") )    object.translateZ( -dist ); // forward,
-						//	if ( keyboard.pressed("S") || keyboard.pressed("down") )  object.translateZ(  dist ); // backward,
-
-						//	move up/down/left/right/forward/backward (global coordinates)
-						//	if ( keyboard.pressed("E") )                              object.position.y += dist; // up,
-						//	if ( keyboard.pressed("Q") )                              object.position.y -= dist; // down,
-						//	if ( keyboard.pressed("A") || keyboard.pressed("left") )  object.position.x -= dist; // left,
-						//	if ( keyboard.pressed("D") || keyboard.pressed("right") ) object.position.x += dist; // right,
-						//	if ( keyboard.pressed("W") || keyboard.pressed("up") )    object.position.z	-= dist; // forward,
-						//	if ( keyboard.pressed("S") || keyboard.pressed("down") )  object.position.z	+= dist; // backward,
+							var direction = rad - cameraFrontAngle + keyboardFrontAngle;
+							var directionOnAxisX = -Math.sin(direction);
+							var directionOnAxisZ = -Math.cos(direction);
+							var x = directionOnAxisX * movementSpeed;
+							var z = directionOnAxisZ * movementSpeed;
+							var velocity = new THREE.Vector3(x,0,z);
+							object.position.x += velocity.x; 
+							object.position.z += velocity.z;
 
 						}
 
@@ -2246,7 +2270,7 @@
 				entity.State = {
 					editorMode:true,
 					isSelected:true,
-					isRotating:true,
+					isRotating:false,
 					isTranslating:true,
 				};
 
@@ -2256,8 +2280,8 @@
 				cameraLight.target = entity.Object3D;
 
 			//	Push entity to entities queue.
-			//	entities.push( entity ); // important!
-			//	debugMode && console.log( entity );
+				entities.push( entity ); // important!
+				debugMode && console.log( entity );
 
 				return entity;
 
@@ -2267,7 +2291,7 @@
 
 		<script>
 
-		//	will renamed.
+		//	## KeyboardControllableMovingSystem.
 
 			function isKeyboardControllable( entity ){
 			//	All items must be "false" to pass test.
@@ -2337,8 +2361,8 @@
 
 					try {
 
-						var rad = Math.max(dt, 0.02);
-						var dist = Math.max(dt, 0.05);
+						var rad = Math.max(dt, 0.02);  // (rad/fps)
+						var dist = Math.max(dt, 0.05); //  (m/fps)
 
 					//	turn up/down.
 						if ( keyboard.pressed("E") ) object.rotateOnAxis( axisX,  rad ); // turn up, 
@@ -2350,7 +2374,7 @@
 						if ( keyboard.pressed("W") || keyboard.pressed("up") )    object.translateOnAxis( axisZ, -dist ); // move forward,
 						if ( keyboard.pressed("S") || keyboard.pressed("down") )  object.translateOnAxis( axisZ,  dist ); // move backward,
 
-					//	reset rotation.
+					//	reset rotation (Tip: Hold "W"+"R" keys while controling camera).
 						if ( keyboard.pressed("R") ) object.setRotationFromQuaternion(camera.quaternion);
 
 					//	if ( keyboard.pressed("X") ) object.rotation.x = 0; // important!
@@ -2391,11 +2415,10 @@
 				//		controller.direction = rad - cameraFrontAngle + keyInputFrontAngle;
 				//	}
 
-					function resetAxisX(){}
-					function resetAxisZ(){}
-					function resetAxisY(){
-						return cameraControls.getFrontAngle() + Math.PI;
-					}
+				//	function resetAxisX(){}
+				//	function resetAxisZ(){}
+				//	function resetAxisY(){}
+
 				}
 
 			}
@@ -2420,6 +2443,11 @@
 					return component;
 				})();
 
+			//	axis helper.	
+				var helper = new THREE.AxesHelper(1);
+				helper.rotation.y = Math.PI/2;
+				object.add( helper );
+
 			//	Add component to entity
 				entity.Object3D = object;
 
@@ -2435,17 +2463,19 @@
 				};
 
 			//	Take camera controls and camera light.
-				cameraControls.offset.y = 0;
-				cameraControls.trackObject = entity.Object3D;
-				cameraLight.target = entity.Object3D;
+			//	cameraControls.offset.y = 0;
+			//	cameraControls.trackObject = entity.Object3D;
+			//	cameraLight.target = entity.Object3D;
 
 			//	Push entity to entities queue.
-				entities.push( entity ); // important!
-				debugMode && console.log( entity );
+			//	entities.push( entity ); // important!
+			//	debugMode && console.log( entity );
 
 				return entity;
 
 			})();
+			
+			var cube = keyableObject.Object3D;
 
 		</script>
 
@@ -2711,6 +2741,92 @@
 				cameraControls.offset.y = 0;
 				cameraControls.trackObject = editorControllable.Object3D;
 			}, 10000);
+*/
+/*
+			function EditorControllablePositionSystem(dt, entities){
+
+				var system = arguments.callee.name;
+				var collected = [], collectId = [];
+
+				for (var i = 0; i < entities.length; i++){
+					var entity = entities[i];
+					
+					if ( isEditorControllable( entity ) 
+						&& entity.State !== undefined 
+						&& entity.State.editorMode 
+						&& entity.State.isSelected
+						&& entity.State.isTranslating ) {
+						collected.push( entity );
+						collectId.push( entity._id);
+					}
+				}
+
+				if ( !collected.length ) return;
+			//	debugMode && console.log( syslogcid( system, collectId ) );
+
+				while ( collected.length ){
+					update( collected.shift() );
+				}
+
+				function update( entity ){
+
+					var object;
+
+					if ( entity.Object3D ) object = entity.Object3D;
+					else if ( entity.Group ) object = entity.Group;
+					else if ( entity.Mesh )  object = entity.Mesh;
+					else if ( entity.Line )  object = entity.Line;
+					else if ( entity.Sprite ) object = entity.Sprite;
+					else if ( entity.SkinnedMesh )  object = entity.SkinnedMesh;
+					else if ( entity.LineSegments ) object = entity.LineSegments;
+
+					try {
+
+						var dist = Math.max(dt, 0.05);
+
+						if ( keyboard.pressed("E") ) object.translateOnAxis( axisY,  dist ); // up,
+						if ( keyboard.pressed("Q") ) object.translateOnAxis( axisY, -dist ); // down,
+
+						if ( entity.State.isRotating ) {
+
+							if ( keyboard.pressed("left") )  object.translateOnAxis( axisX, -dist ); // left,
+							if ( keyboard.pressed("right") ) object.translateOnAxis( axisX,  dist ); // right,
+							if ( keyboard.pressed("up") )    object.translateOnAxis( axisZ, -dist ); // forward,
+							if ( keyboard.pressed("down") )  object.translateOnAxis( axisZ,  dist ); // backward,
+
+						} else {
+
+						//	move up/down/left/right/forward/backward (local coordinates)
+							if ( keyboard.pressed("A") || keyboard.pressed("left") )  object.translateOnAxis( axisX, -dist ); // left,
+							if ( keyboard.pressed("D") || keyboard.pressed("right") ) object.translateOnAxis( axisX,  dist ); // right,
+							if ( keyboard.pressed("W") || keyboard.pressed("up") )    object.translateOnAxis( axisZ, -dist ); // forward,
+							if ( keyboard.pressed("S") || keyboard.pressed("down") )  object.translateOnAxis( axisZ,  dist ); // backward,
+
+						//	move up/down/left/right/forward/backward (local coordinates)
+						//	if ( keyboard.pressed("E") )                              object.translateY(  dist ); // up,
+						//	if ( keyboard.pressed("Q") )                              object.translateY( -dist ); // down,
+						//	if ( keyboard.pressed("A") || keyboard.pressed("left") )  object.translateX( -dist ); // left,
+						//	if ( keyboard.pressed("D") || keyboard.pressed("right") ) object.translateX(  dist ); // right,
+						//	if ( keyboard.pressed("W") || keyboard.pressed("up") )    object.translateZ( -dist ); // forward,
+						//	if ( keyboard.pressed("S") || keyboard.pressed("down") )  object.translateZ(  dist ); // backward,
+
+						//	move up/down/left/right/forward/backward (global coordinates)
+						//	if ( keyboard.pressed("E") )                              object.position.y += dist; // up,
+						//	if ( keyboard.pressed("Q") )                              object.position.y -= dist; // down,
+						//	if ( keyboard.pressed("A") || keyboard.pressed("left") )  object.position.x -= dist; // left,
+						//	if ( keyboard.pressed("D") || keyboard.pressed("right") ) object.position.x += dist; // right,
+						//	if ( keyboard.pressed("W") || keyboard.pressed("up") )    object.position.z	-= dist; // forward,
+						//	if ( keyboard.pressed("S") || keyboard.pressed("down") )  object.position.z	+= dist; // backward,
+
+						}
+
+					} catch(err){
+						debugMode && console.error( "SystemError:", system, err );
+					};
+
+				}
+
+			}
 */
 		</script>
 
