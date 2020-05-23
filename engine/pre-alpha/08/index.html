@@ -602,360 +602,6 @@
 		</script>
 
 		<script>
-/*
-		//	Scene.
-			scene = new THREE.Scene();
-
-		//	Camera.
-			(function(){
-
-				var aspect = (window.innerWidth - 370) / window.innerHeight;
-				camera = new THREE.PerspectiveCamera( 50, aspect, 1, 10000 );
-				camera.position.set(0, 20, 50);
-
-			})();
-
-		//	Editor Controls.
-		//	(function(){
-		//		controls = new THREE.EditorControls(camera);
-		//		if ( controls && controls instanceof THREE.EditorControls ) {
-		//			camera.lookAt(controls.center); // important!
-		//		}
-		//	})();
-
-		//  Camera Light. (entity)
-			(function(){
-
-				cameraLight = new THREE.DirectionalLight( 0xdfebff, 0.75 );
-				cameraLight.position.set( 0, 500, 300 );
-				cameraLight.castShadow = true;
-				cameraLight.shadow.mapSize.width  = Math.pow(2, 10); // 2048;
-				cameraLight.shadow.mapSize.height = Math.pow(2, 10); // 2048;
-
-				var d = 30;
-				cameraLight.shadow.camera.left = - d;
-				cameraLight.shadow.camera.right = d;
-				cameraLight.shadow.camera.top = d;
-				cameraLight.shadow.camera.bottom = - d;
-				cameraLight.shadow.camera.far = 10000;
-
-				shadowHelper = new THREE.CameraHelper(cameraLight.shadow.camera);
-				shadowHelper.visible = false;
-
-				scene.add( cameraLight, shadowHelper  );
-
-				(function update(){
-					requestAnimationFrame( update );
-					cameraLight.position.copy( camera.position );
-				})();
-
-			})();
-
-
-		//  Renderer.
-			(function(){
-
-				renderer = new THREE.WebGLRenderer({
-					alpha: true,  // for transparent rendering set alpha:true, important!
-					antialias: true,
-					preserveDrawingBuffer: true,
-				});
-
-				renderer.gammaInput = true;
-				renderer.gammaOutput = true;
-				renderer.shadowMap.enabled = true;
-				renderer.setClearAlpha( 1 ); // for transparent rendering set clear alpha: 0.
-				renderer.setClearColor( 0x000000, 1 ); // for transparent rendering set clear alpha: 0.
-				renderer.setPixelRatio( window.devicePixelRatio );
-				renderer.setSize( (window.innerWidth - 370), window.innerHeight );
-				renderer.domElement.style.background = "none";  // transparent rendering. important!
-				document.body.appendChild( renderer.domElement );
-
-				window.addEventListener("resize", function onWindowResize() {
-					renderer.setSize( (window.innerWidth - 370), window.innerHeight );
-				});
-
-				window.addEventListener("resize", function onWindowResize() {
-					camera.aspect = renderer.domElement.clientWidth / renderer.domElement.clientHeight;
-					camera.updateProjectionMatrix();
-				});
-
-			//	Mouse (component).
-				mouse = new THREE.Vector2();
-
-				renderer.domElement.addEventListener("mousemove", function(e) {
-					mouse.x = ( e.clientX / this.clientWidth ) * 2 - 1;
-					mouse.y = - ( e.clientY / this.clientHeight ) * 2 + 1;
-				});
-
-				(function render(){
-					requestAnimationFrame( render );
-					renderer.render( scene, camera );
-				})();
-
-			})();
-
-
-		//	World - Octree.
-			(function(){
-
-				world = new MW.World();
-
-				var x = 150, y = 150, z = 150;
-				var min = new THREE.Vector3( -x, -y, -z );
-				var max = new THREE.Vector3(  x,  y,  z );
-				var partition = 7; // nodes: Math.pow( 8, partition )
-
-				octree = new MW.Octree( min, max, partition );
-				world.add( octree );
-
-				var clock = new THREE.Clock();
-
-				(function update(){
-					requestAnimationFrame( update );
-					var delta = clock.getDelta();
-					var elapsed = clock.getElapsedTime();
-					world.step( Math.min( delta, 0.02 ) );
-				})();
-
-			})();
-
-		//	ground.js
-
-			(function(){
-
-			//	Ground (component).
-				var ground = new THREE.Mesh(
-					new THREE.PlaneGeometry( 300, 300, 1, 1 ).rotateX(-Math.PI/2),
-					new THREE.MeshLambertMaterial({ 
-						opacity:1, 
-						color:0x829ec4,
-					})
-				);
-				
-				ground.position.y = 0;
-
-			//	We need only the geometry of the ground
-			//	so there is not need to add to the scene.
-			//	ground.rotation.x = -Math.PI / 2; // THREE.Math.degToRad( -90 );
-				octree.importThreeMesh( ground ); // important!
-			//	scene.add( ground ); // optional!
-
-			//	Ground Helper (component).
-				groundHelper = new THREE.GridHelper( 300, 300, 0x444444, 0x444444 );
-				scene.add( groundHelper );
-
-			//	Raycaster helper (Raycaster Entity).
-				setTimeout(function(){
-					var raycaster = new THREE.Raycaster();
-					var rayhelper = new THREE.Mesh(
-						new THREE.CircleBufferGeometry( 2, 32 ).rotateX(-Math.PI/2),
-						new THREE.MeshBasicMaterial( { color:0xffff00, wireframe:false} )
-					);
-					renderer.domElement.addEventListener("mousemove", function(e) {
-						camera.updateMatrixWorld();
-						raycaster.setFromCamera( mouse, camera );
-						var intersects = raycaster.intersectObject( ground );
-						if ( !intersects.length ) return;
-						rayhelper.position.copy( intersects[0].point );
-					});
-				//	scene.add( rayhelper );
-				});
-
-			})();
-
-		//	localPlayer Controller.
-
-			(function(){
-
-				var playerRadius = 1.7; // (m)
-
-			//	Local Player (entity).
-				localPlayer = new THREE.Object3D();
-				localPlayer.position.set( 0, 10, 0 );
-				localPlayer.name = "localPlayer";
-				scene.add( localPlayer );
-
-			//	Player helper (component).
-				localPlayerHelper = new THREE.Mesh(
-					new THREE.SphereGeometry( playerRadius, 8, 6 ),
-					new THREE.MeshBasicMaterial( { color: 0xff0000,  wireframe: true} )
-				);
-
-				localPlayerHelper.name = "playerhelper";
-				localPlayer.add( localPlayerHelper );
-
-			//	Player controller (component).
-				localPlayerController = new MW.CharacterController( localPlayer, playerRadius );
-				localPlayerController.movementSpeed = 10;
-				localPlayerController.maxSlopeGradient = 0.5
-				world.add( localPlayerController ); // important!
-
-			//	CameraLight target.
-				cameraLight.target = localPlayer;
-
-			//	Update rotation.
-				(function update(){
-					requestAnimationFrame( update );
-					localPlayer.rotation.y = localPlayerController.direction + Math.PI; // important!
-				})();
-
-			})();
-
-			(function(){
-
-			//	Camera controls.
-
-				cameraControls = new MW.TPSCameraControl(
-					camera, 			// three.js camera.
-					localPlayer,		// tracking object.
-					{	
-						el: renderer.domElement,
-						offset: new THREE.Vector3( 0, 0.9, 0 ), // eye height.
-						radius: 2, // default distance of the character to the camera.
-						minRadius: 2,
-						maxRadius: 10,
-						rigidObjects: [],
-					}
-				);
-
-			//	keyInputControls.
-
-				keyInputControls = new MW.KeyInputControl();
-
-				keyInputControls.addEventListener( "movekeyon", function () { 
-					localPlayerController.isRunning = true; 
-				});
-
-				keyInputControls.addEventListener( "movekeyoff", function () { 
-					localPlayerController.isRunning = false; 
-				});
-
-				keyInputControls.addEventListener( "jumpkeypress", function () { 
-					localPlayerController.jump(); 
-				});
-
-			// synch with keybord input and camera control input.
-				keyInputControls.addEventListener( "movekeychange",  function () {
-					var cameraFrontAngle = cameraControls.getFrontAngle();
-					var characterFrontAngle = keyInputControls.frontAngle;
-					localPlayerController.direction = THREE.Math.degToRad( 360 ) - cameraFrontAngle + characterFrontAngle;
-				});
-
-			//	"updated" event is fired by "cameraControls.update()"
-			//	cameraControls.addEventListener( "updated", function () {
-				//	it updates character front angle with the camera view.
-				//  We want camera independed from character front angle,
-				//	so we keep it disactivated. Maybe used somewhere later.
-			//		var cameraFrontAngle = cameraControls.getFrontAngle();
-			//		var characterFrontAngle = keyInputControls.frontAngle;
-			//		localPlayerController.direction = THREE.Math.degToRad( 360 ) - cameraFrontAngle + characterFrontAngle;
-			//	});
-
-				(function update(){
-					requestAnimationFrame( update );
-					cameraControls.update();
-				})();
-
-			})();
-
-		//	joystickControls.
-
-			(function(){
-
-				var joystick1, joystick2;
-
-				var joysticControls1 = document.createElement( "div" );
-				joysticControls1.id = "joystick-controls-1";
-				joysticControls1.classList.add("joystick-controls");
-				document.body.appendChild( joysticControls1 );
-
-				var joysticControls2 = document.createElement( "div" );
-				joysticControls2.id = "joystick-controls-2";
-				joysticControls2.classList.add("joystick-controls");
-				document.body.appendChild( joysticControls2 );
-
-				var joystick1Selector  = "#joystick1";
-				var joystick2Selector  = "#joystick2";
-				var jumpButtonSelector = "#jumpButton";
-
-				var joystickControlsSelector  = ".joystick-controls";
-				var joystickControls1Selector = "#joystick-controls-1";
-				var joystickControls2Selector = "#joystick-controls-2";
-
-				joystick1  = new virtualInput.Joystick( $( joystickControls1Selector ), 94, { id: "joystick1" } );
-				joystick2  = new virtualInput.Joystick( $( joystickControls2Selector ), 94, { id: "joystick2" } );
-				jumpButton = new virtualInput.Button(   $( joystickControls1Selector ), 58, { id: "jumpButton", label: "<b>JUMP</b>" } ); // buttonSvgSrc
-
-				joystick1.addEventListener( "active", function onActive() { 
-
-					if (  localPlayerController.isJumping 
-						|| !localPlayerController.isGrounded 
-						|| localPlayerController.isOnSlope ) {
-						return;
-					}
-
-					localPlayerController.isRunning = true;
-
-				});
-
-				joystick1.addEventListener( "disactive", function onDisactive() { 
-
-					if (  localPlayerController.isJumping 
-						|| !localPlayerController.isGrounded 
-						||  localPlayerController.isOnSlope ) {
-						return;
-					}
-
-					localPlayerController.isRunning = false;
-
-				});
-
-				jumpButton.addEventListener( "press", function onPress() { 
-
-					if (  localPlayerController.isJumping 
-						|| !localPlayerController.isGrounded 
-						|| localPlayerController.isOnSlope ) {
-						return;
-					}
-
-					localPlayerController.jump();
-
-				});
-
-				joystick1.update = function(){
-
-					if ( this.isActive ) {
-
-						localPlayerController.direction = (3 * Math.PI/2) - cameraControls.getFrontAngle() + this.angle;
-
-					}
-				};
-
-				joystick2.update = function(){
-
-					if ( this.isActive ) {
-
-						cameraControls.setLatLon(
-							cameraControls.lat + this.position.y * 0.5, // deg.
-							cameraControls.lon - this.position.x        // deg.
-						);
-
-					}
-				};
-
-
-				(function update(){
-					requestAnimationFrame( update );
-					joystick1.update();
-					joystick2.update();
-				})();
-				
-			})();
-*/
-		</script>
-
-		<script>
 
 		//	## ECS and THREEJS
 
@@ -1132,16 +778,19 @@
 			SystemManager.keyboard.frontAngle = 0;
 			window.addEventListener("keyup", updateKeyboardFrontAngle );
 			window.addEventListener("keydown", updateKeyboardFrontAngle );
+			window.addEventListener("keyup", updateKeyboardVerticalAngle );
+			window.addEventListener("keydown", updateKeyboardVerticalAngle );
+
 			function updateKeyboardFrontAngle(){
 
 				var rad = Math.PI/4;
 				var keyboard = SystemManager.keyboard; 
 
-				var UP    = (function(){ return keyboard.pressed("W") || keyboard.pressed("up"); })();
-				var LEFT  = (function(){ return keyboard.pressed("A") || keyboard.pressed("left"); })();
-				var DOWN  = (function(){ return keyboard.pressed("S") || keyboard.pressed("down"); })();
-				var RIGHT = (function(){ return keyboard.pressed("D") || keyboard.pressed("right"); })();
-				
+				var UP     = keyboard.pressed("W") || keyboard.pressed("up");
+				var LEFT   = keyboard.pressed("A") || keyboard.pressed("left");
+				var DOWN   = keyboard.pressed("S") || keyboard.pressed("down");
+				var RIGHT  = keyboard.pressed("D") || keyboard.pressed("right");
+
 			//	debugMode && console.log( UP, LEFT, DOWN, RIGHT );
 
 					 if (  UP && !LEFT && !DOWN && !RIGHT ) keyboard.frontAngle = 0 * rad; //   0 deg.
@@ -1153,6 +802,23 @@
 				else if ( !UP && !LEFT && !DOWN &&  RIGHT ) keyboard.frontAngle = 6 * rad; // 270 deg.
 				else if (  UP && !LEFT && !DOWN &&  RIGHT ) keyboard.frontAngle = 7 * rad; // 315 deg.
 			//	else if ( !UP && !LEFT && !DOWN && !RIGHT ) keyboard.frontAngle = 8 * rad; // 360 deg.
+
+			}
+
+			function updateKeyboardVerticalAngle(){
+
+				var rad = Math.PI/4;
+				var keyboard = SystemManager.keyboard; 
+
+				var ZENITH = keyboard.pressed("E");
+				var NATHIR = keyboard.pressed("Q");
+
+			//	debugMode && console.log( TOP, BOTTOM );
+
+				     if ( !ZENITH && !NATHIR ) keyboard.verticalAngle =  0 * rad; //   0 deg.
+				else if (  ZENITH && !NATHIR ) keyboard.verticalAngle =  2 * rad; //  90 deg.
+				else if ( !ZENITH &&  NATHIR ) keyboard.verticalAngle = -2 * rad; // -90 deg.
+				else if (  ZENITH &&  NATHIR ) keyboard.verticalAngle =  0 * rad; //   0 deg.
 
 			}
 
@@ -1169,6 +835,7 @@
 				EditorControllableTranslateSystem(dt, entities);  // was EditorControllableObjectPosition.
 				KeyboardControllableMovingSystem(dt, entities);   // was KeyboardControllableMoveSystem.
 				WorldControllableRotatingSystem(dt, entities);    // was UserControllableObjectRotation.
+				AnimationControllerUpdatingSystem(dt, entities);
 				WorldControllableGroundingSystem(entities);       // last, important!
 			};
 
@@ -1950,14 +1617,15 @@
 
 			//	!!! SOS !!!  VERY IMPORTANT! !!! SOS !!!
 
-			function translateOnScreenAxis( object ){
+			function translateOnScreenPlaneXZ( object ){
 			//	(from MW character controller).
+			//	Axis XZ (using camera controls theta angle).
 			//	var rad = 3 * Math.PI/4 // joystick input.
 				var rad = 2 * Math.PI;  // keyboard input.
 				var movementSpeed = 0.05; // (m/fps) => 5cm/fps
-				var cameraFrontAngle = SystemManager.cameraControls.frontAngle;
-				var keyboardFrontAngle = SystemManager.keyboard.frontAngle;
-				var direction = rad - cameraFrontAngle + keyboardFrontAngle;
+				var cameraAngle = SystemManager.cameraControls.frontAngle;
+				var keyboardAngle = SystemManager.keyboard.frontAngle;
+				var direction = rad - cameraAngle + keyboardAngle;
 				var directionOnAxisX = -Math.sin(direction);
 				var directionOnAxisZ = -Math.cos(direction);
 				var x = directionOnAxisX * movementSpeed;
@@ -1965,6 +1633,18 @@
 				var velocity = new THREE.Vector3(x,0,z);
 				object.position.x += velocity.x; 
 				object.position.z += velocity.z;
+			}
+
+			function translateOnScreenAxisY( object ){
+			//	Axis Y (using camera controls phi angle).
+				var rad = 0;  // keyboard input.
+				var movementSpeed = 0.05; // (m/fps) => 5cm/fps
+				var cameraAngle = SystemManager.cameraControls.phi;
+				var keyboardAngle = SystemManager.keyboard.verticalAngle;
+				var direction = rad - cameraAngle + keyboardAngle;
+				var directionOnAxisY = Math.sin(direction);
+				var velocity = directionOnAxisY * movementSpeed;
+				object.position.y += velocity; 
 			}
 
 			//	!!! SOS !!!  VERY IMPORTANT! !!! SOS !!!
@@ -2009,12 +1689,14 @@
 					try {
 
 					//	Move up/down.
-						if ( keyboard.pressed("E") || keyboard.pressed("Q") ) {
+						if ( keyboard.pressed("E") || keyboard.pressed("Q") ) translateOnScreenAxisY( object );
+
+					/*	{
 
 							var rad = 0; // Math.PI;
-							var movementSpeed = Math.max(dt, 0.05);
-							var cameraFrontAngle = SystemManager.cameraControls.phi;
+							var movementSpeed = 0.05;
 							var keyboardFrontAngle = 0;
+							var cameraFrontAngle = SystemManager.cameraControls.phi;
 							if ( keyboard.pressed("E") ) keyboardFrontAngle =  Math.PI/2;
 							if ( keyboard.pressed("Q") ) keyboardFrontAngle = -Math.PI/2;
 							var direction = rad - cameraFrontAngle + keyboardFrontAngle;
@@ -2023,7 +1705,8 @@
 							var velocity = new THREE.Vector3(0,y,0);
 							object.position.y += velocity.y; 
 
-						}
+						}	
+					*/
 
 					//	Move left/right/forward/backward
 						if ( entity.State.isRotating ) {
@@ -2033,7 +1716,9 @@
 							var DOWN = keyboard.pressed("down");
 							var RIGHT = keyboard.pressed("right");
 
-							if ( UP || LEFT || DOWN || RIGHT ) {
+							if ( UP || LEFT || DOWN || RIGHT ) translateOnScreenPlaneXZ( object );
+
+						/*	{
 
 							//	var rad = 3 * Math.PI/4 // joystick input.
 								var rad = 2 * Math.PI;  // keyboard input.
@@ -2049,6 +1734,7 @@
 								object.position.x += velocity.x; 
 								object.position.z += velocity.z;
 							}
+						*/
 
 						} else if ( !entity.State.isRotating ) {
 
@@ -2057,7 +1743,9 @@
 							var DOWN = keyboard.pressed("down");   var S = keyboard.pressed("S");
 							var RIGHT = keyboard.pressed("right"); var D = keyboard.pressed("D");
 
-							if ( W || A || S || D || UP || LEFT || DOWN || RIGHT ) {
+							if ( W || A || S || D || UP || LEFT || DOWN || RIGHT ) translateOnScreenPlaneXZ( object );
+
+						/*	{
 
 							//	var rad = 3 * Math.PI/4 // joystick input.
 								var rad = 2 * Math.PI;  // keyboard input.
@@ -2074,6 +1762,8 @@
 								object.position.z += velocity.z;
 
 							}
+						*/
+
 						}
 
 					//	Resets.
@@ -2118,17 +1808,17 @@
 				entity.Rotation = object.rotation;
 
 			//	Use state component to activate systems.
-			//	entity.State = {
-			//		editorMode:true,
-			//		isSelected:true,
-			//		isRotating:true,
-			//		isTranslating:true,
-			//	};
+				entity.State = {
+					editorMode:true,
+					isSelected:true,
+					isRotating:true,
+					isTranslating:true,
+				};
 
 			//	Take camera controls and camera light.
-			//	cameraControls.offset.y = 0;
-			//	cameraControls.trackObject = entity.Object3D;
-			//	cameraLight.target = entity.Object3D;
+				cameraControls.offset.y = 0;
+				cameraControls.trackObject = entity.Object3D;
+				cameraLight.target = entity.Object3D;
 
 			//	Push entity to entities queue.
 				entities.push( entity ); // important!
@@ -2381,6 +2071,63 @@
 				}
 			}
 
+		//	## Local Player entity instance.
+		//	Local player is a WorldControllable-type entity instance.
+		//	Local player is world and user controllable, and animated.
+		//	Local player has an animation controller.
+		//	Local player needs an AnimationControllerUpdatingSystem 
+		//	to update its animation controller.
+
+			function isAnimationControllable(entity){
+			//	Must have a MW.AnimationController component.
+
+			//	NOTICE: All components must be "false" to pass test.
+				var components = [
+					entity.AnimationController === undefined,
+				];
+
+			//	NOTICE: all components must be false:(!undefined) to pass test.
+			//	debugMode && console.log( components ); 
+
+			//	if ( a component is undefined:true ) return false.
+				while ( components.length ){
+					if ( components.shift() ) return false;
+				}
+
+				return true;
+			}
+
+			function AnimationControllerUpdatingSystem(dt, entities){
+
+				var system = arguments.callee.name;
+				var collected = [], collectId = [];
+
+			//	Collect entities.
+				for (var i = 0; i < entities.length; i++){
+
+					if ( isAnimationControllable(entities[i]) ) {
+						collected.push( entities[i] );
+						collectId.push( entities[i]._id);
+					}
+				}
+
+				if ( !collected.length ) return;
+			//	debugMode && console.log( syslogcid( system, collectId ) );
+
+				while ( collected.length ){
+					update( collected.shift() );
+				}
+
+				function update( entity ){
+					try {
+						entity.AnimationController.update(dt);
+					} catch(err){
+						debugMode && console.log(err);
+					}
+				}
+
+			}
+
 			const localPlayer = (function(){
 
 				var url = "/ecs/fbx/Idle (2).fbx";
@@ -2430,8 +2177,8 @@
 				//	Add component to entity.
 					entity.Helper = helper; // bypass add() method.
 
-				//	localPlayer has a controller component.
-					var controller = (function(object, radius){
+				//	localPlayer has a charecter controller component.
+					var characterController = (function(object, radius){
 					//	Create controller component instance.
 						var component = new MW.CharacterController(object, radius);
 						component.isComponent = true;
@@ -2444,27 +2191,43 @@
 						return component;
 					})( group, r );
 
+				//	localPlayer has an animation controller component.
+					var animations = group.animations;
+					group.animations[0].name = "idling";
+					var animationController = (function( object ){
+						var component = new MW.AnimationController( object );
+						debugMode && console.log( "animations:", Object.keys( component.motion ).join() );
+						return component;
+					})( group );
+
+					characterController.addEventListener( "startIdling",  function () { 
+						animationController.play( "idling" ); 
+					});
+
 				//	Add components to make entity controllable.
 				//	localPlayer components: position, rotation, direction, controller.
 					entity.Position = group.position; // bypass add() method.
 					entity.Rotation = group.rotation; // bypass add() method.
-					entity.Direction = controller.direction; // bypass add() method.
-					entity.Controller = controller; // bypass add() method.
+					entity.Direction = characterController.direction; // bypass add() method.
+					entity.Controller = characterController; // bypass add() method.
+					entity.AnimationController = animationController; // bypass add() method.
 
 				//	Add user-control components to make entity user-controllable.
 					entity.VirtualJoystick = virtualJoystick; // bypass add() method.
-					entity.KeyInputControl = keyInputControls; // bypass add() method.
+				//	entity.KeyInputControl = keyInputControls; // bypass add() method.
 
-				//	Use state component to activate systems.
+				//	Use state component for metadata
+				//	and system activating flags.
 					entity.State = {
+						isAnimated: true,
 						isLocalPlayer: true,
 					};
 
 				//	Take camera light.
-					cameraLight.target = group;
+				//	cameraLight.target = group;
 				//	Take camera controls.
-					cameraControls.offset.y = r;
-					cameraControls.trackObject = group;
+				//	cameraControls.offset.y = r;
+				//	cameraControls.trackObject = group;
 
 				//	Push localPlayer entity to queue.
 					entities.push( entity ); // important!
