@@ -829,13 +829,12 @@
 			SystemManager.prototype.update = function(dt, entities){
 
 			//	Define updating systems order.
-				JoystickControllerStateSystem(null, entities);
+			//	JoystickControllerStateSystem(null, entities);
 				EditorControllableScaleSystem(dt, entities)       //
 				EditorControllableRotateSystem(dt, entities);     // was EditorControllableObjectRotation.
 				EditorControllableTranslateSystem(dt, entities);  // was EditorControllableObjectPosition.
 				KeyboardControllableMovingSystem(dt, entities);   // was KeyboardControllableMoveSystem.
 				WorldControllableRotatingSystem(dt, entities);    // was UserControllableObjectRotation.
-			//	AnimationControllerUpdatingSystem(dt, entities);
 				WorldControllableGroundingSystem(entities);       // last, important!
 
 			};
@@ -863,25 +862,25 @@
 			//	debugMode && console.log( e );
 				if ( e.type != "movekeyon" ) return;
 			//	Define movekeyon event systems order.
-				KeyInputControllerStateSystem(e, entities);
+			//	KeyInputControllerStateSystem(e, entities);
 			};
 			SystemManager.prototype.movekeyoff = function(e, entities){
 			//	debugMode && console.log( e );
 				if ( e.type != "movekeyoff" ) return;
 			//	Define movekeyoff event systems order.
-				KeyInputControllerStateSystem(e, entities);
+			//	KeyInputControllerStateSystem(e, entities);
 			};
 			SystemManager.prototype.movekeychange = function(e, entities){
 			//	debugMode && console.log( e );
 				if ( e.type != "movekeychange" ) return;
 			//	Define movekeychange event systems order.
-				KeyInputControllerStateSystem(e, entities);
+			//	KeyInputControllerStateSystem(e, entities);
 			};
 			SystemManager.prototype.jumpkeypress = function(e, entities){
 			//	debugMode && console.log( e );
 				if ( e.type != "jumpkeypress" ) return;
 			//	Define jumpkeypress event systems order.
-				KeyInputControllerStateSystem(e, entities);
+			//	KeyInputControllerStateSystem(e, entities);
 			};
 
 		//	VirtualJoystick events.
@@ -890,13 +889,13 @@
 			//	debugMode && console.log( e );
 				if ( e.type != "active" ) return;
 			//	Define active event systems order.
-				JoystickControllerStateSystem(e, entities);
+			//	JoystickControllerStateSystem(e, entities);
 			};
 			SystemManager.prototype.disactive = function(e, entities){
 			//	debugMode && console.log( e );
 				if ( e.type != "disactive" ) return;
 			//	Define disactive event systems order.
-				JoystickControllerStateSystem(e, entities);
+			//	JoystickControllerStateSystem(e, entities);
 			};
 
 		//	JumpButton events.
@@ -905,7 +904,7 @@
 			//	debugMode && console.log( e );
 				if ( e.type != "press" ) return;
 			//	Define press event systems order.
-				KeyInputControllerStateSystem(e, entities);
+			//	KeyInputControllerStateSystem(e, entities);
 			};
 
 		//	Keyboard events.
@@ -1024,7 +1023,54 @@
 
 		<script>
 
-		//	Camera Controls (component instance).
+		//	three-quaternion-from-normal.
+		//	Builds a ThreeJS quaternion from a normal vector.
+		//	This is useful for getting meshes to 'point' in the direction of a vector.
+
+		//	Usage: quat = quaternionFromNormal(normal, [quaternionTarget])
+		//	Builds a quaternion from the normal (a normalized THREE.Vector3), 
+		//	storing the result in quaternionTarget (a THREE.Quaternion) 
+		//	or creating a new quaternion object if no target is specified.
+		//	The quaternion target is returned.
+
+		//	Example:
+		//	Say we want mesh to point from A to B point.
+			//	var A = new THREE.Vector3(1, 0, 0);
+			//	var B = new THREE.Vector3(2, 5,-1);
+		//	Get normal A->B.
+			//	var normal = B.clone().sub(A).normalize();
+		//	Get orientation.
+			//	var quaternion = quaternionFromNormal(normal);
+		//	Apply orientation to mesh.
+			//	mesh.quaternion.copy(quaternion);
+
+			function quaternionFromNormal( normal, quaternion ){
+
+				return setDirection(normal, quaternion);
+
+				function setDirection(normal, quaternion) {
+					quaternion = quaternion || new THREE.Quaternion();
+				//	vector is assumed to be normalized.
+					if (normal.y > 0.99999) {
+						quaternion.set(0, 0, 0, 1);
+					} else if (normal.y < -0.99999) {
+						quaternion.set(1, 0, 0, 0);
+					} else {
+						var axis = new THREE.Vector3();
+						axis.set(normal.z, 0, -normal.x).normalize();
+						var radians = Math.acos(normal.y);
+						quaternion.setFromAxisAngle(axis, radians);
+					}
+
+					return quaternion;
+				}
+			}
+
+		</script>
+
+		<script>
+
+		//	Camera Controls.
 
 			const cameraControls = (function(){
 
@@ -1039,23 +1085,35 @@
 					rigidObjects: [],
 				};
 
-				SystemManager.cameraControls = new MW.TPSCameraControl(
+				var _cameraControls = new MW.TPSCameraControl(
 					camera, 	// three.js camera.
 					object3d,	// tracking object.
 					options
 				);
 
 				(function update(){
-					SystemManager.prototype.requestFrameId = requestAnimationFrame( update );
-					SystemManager.cameraControls.update();
-					SystemManager.cameraControls.frontAngle = SystemManager.cameraControls.getFrontAngle();
+					requestAnimationFrame( update );
+					_cameraControls.update();
+					_cameraControls.frontAngle = _cameraControls.getFrontAngle();
 				})();
 
-				return SystemManager.cameraControls;
+				return _cameraControls;
 
 			})();
 
-		//	Camera Joystick (component instance).
+		//	Helpers.
+
+			function takeCameraLight( target ){
+				cameraLight.target = target;
+			}
+
+			function takeCameraControls( target, offset ){
+				cameraControls.trackObject = target;
+				cameraControls.offset.y = offset || 0;
+			}
+
+
+		//	Camera Virtual Joystick.
 
 			const cameraJoystick = (function(){
 
@@ -1064,58 +1122,74 @@
 				joystickControls.classList.add("joystick-controls");
 				document.body.appendChild( joystickControls );
 
-				SystemManager.cameraJoystick = new virtualInput.Joystick( $( "#joystick-controls-1" ), 94, { id: "joystick1" } );
+				var joystick = new virtualInput.Joystick( $( "#joystick-controls-1" ), 94, { id: "joystick1" } );
 
-				SystemManager.cameraJoystick.update = function(){
+				joystick.update = function(){
 
 					if ( this.isActive ) {
 
-						SystemManager.cameraControls.setLatLon(
-							SystemManager.cameraControls.lat + this.position.y * 0.5, // deg.
-							SystemManager.cameraControls.lon - this.position.x        // deg.
+						cameraControls.setLatLon(
+							cameraControls.lat + this.position.y * 0.5, // deg.
+							cameraControls.lon - this.position.x        // deg.
 						);
 
 					}
 				};
 
 				(function update(){
-					SystemManager.prototype.requestFrameId = requestAnimationFrame( update );
-					SystemManager.cameraJoystick.update();
+					requestAnimationFrame( update );
+					joystick.update();
 				})();
 
-				return SystemManager.cameraJoystick;
+				return joystick;
 
 			})();
+
+		//	Character Virtual Joystick.
+
+			const virtualJoystick = (function(){
+
+				var joystickControls = document.createElement( "div" );
+				joystickControls.id = "joystick-controls-2";
+				joystickControls.classList.add("joystick-controls");
+				document.body.appendChild( joystickControls );
+
+				var joystick = new virtualInput.Joystick( $( "#joystick-controls-2" ), 94, { id: "joystick2" } );
+
+				joystick.update = function( controller ){
+
+					if ( this.isActive ) {
+
+						var rad = 3 * Math.PI/2; // 270 deg.
+						var joystickAngle = this.angle;
+						var cameraFrontAngle = cameraControls.getFrontAngle();
+						controller.direction = rad - cameraFrontAngle + joystickAngle;
+
+					}
+
+				};
+
+				return joystick;
+
+			})();
+
+		//	Key Input Controls.
+
+			const keyInputControls = new MW.KeyInputControl();
+
+		//	Jump Button.
+
+			const jumpButton = new virtualInput.Button( $( "#joystick-controls-1" ), 58, { id: "jumpButton", label: "<b>JUMP</b>" } );
 
 		</script>
 
 		<script>
-
+/*
 		//	## KeyInputControl System.
 
 		//	KeyInputControl systems are event drived. They fire in a keyInputControl event.
 		//	KeyInputControl modifies the state of Character Controller component.
 		//	KeyInputControl + Controller + (event) => ModifyControllerStateSystem.
-
-			SystemManager.keyInputControls = new MW.KeyInputControl(); // component instance.
-			const keyInputControls = SystemManager.keyInputControls;
-
-			keyInputControls.addEventListener( "movekeyon", function (e) { 
-				SystemManager.prototype.movekeyon(e, entities);
-			});
-
-			keyInputControls.addEventListener( "movekeyoff", function (e) { 
-				SystemManager.prototype.movekeyoff(e, entities);
-			});
-
-			keyInputControls.addEventListener( "jumpkeypress", function (e) { 
-				SystemManager.prototype.jumpkeypress(e, entities);
-			});
-
-		//	synch keybord input and camera controls input.
-			keyInputControls.addEventListener( "movekeychange",  function (e) {
-				SystemManager.prototype.movekeychange(e, entities);
-			});
 
 			function KeyInputControllerStateSystem(e, entities){
 
@@ -1179,9 +1253,9 @@
 
 					function updateDirection( controller ){
 						if ( !(controller && controller.isCharacterController) ) return;
-						var rad = THREE.Math.degToRad( 360 );
+						var rad = 2 * Math.PI; // THREE.Math.degToRad( 360 );
 						var cameraFrontAngle = cameraControls.getFrontAngle();
-						var keyInputFrontAngle = entity.KeyInputControl.frontAngle;
+						var keyInputFrontAngle = keyInputControls.frontAngle;
 					//	synch keybord input and camera controls input.
 						controller.direction = rad - cameraFrontAngle + keyInputFrontAngle;
 					}
@@ -1189,31 +1263,11 @@
 				}
 
 			}
-
+*/
+/*
 		//	## VirtualJoystickControl System.
 		//	VirtualJoystick modifies the state of Character Controller component.
 		//	VirtualJoystick + Controller + (event) => JoystickControllerStateSystem.
-
-			const virtualJoystick = (function(){
-
-				var joystickControls = document.createElement( "div" );
-				joystickControls.id = "joystick-controls-2";
-				joystickControls.classList.add("joystick-controls");
-				document.body.appendChild( joystickControls );
-
-				var joystick = new virtualInput.Joystick( $( "#joystick-controls-2" ), 94, { id: "joystick2" } );
-
-				joystick.addEventListener( "active", function(e) { 
-					SystemManager.prototype.active(e, entities);
-				});
-
-				joystick.addEventListener( "disactive", function(e) { 
-					SystemManager.prototype.disactive(e, entities);
-				});
-
-				return joystick;
-
-			})();
 
 			function JoystickControllerStateSystem(e, entities){
 
@@ -1282,29 +1336,8 @@
 				}
 
 			}
-
+*/
 		//	## JumbButton System.
-
-			const jumpButton = (function(){
-
-				var interval;
-				var button = new virtualInput.Button( $( "#joystick-controls-1" ), 58, { id: "jumpButton", label: "<b>JUMP</b>" } );
-
-			//	## Use clearTimeout to event listeners to ensure last event parsing.
-			//	Because "press" event fires twice, we use the clearTimeout method 
-			//	to parse only the last "press" event.
-				button.addEventListener( "press", function(e) { 
-				//	debugMode && console.log(e); // double event.
-					clearTimeout( interval );
-					interval = setTimeout(function(){
-					//	debugMode && console.log(e); // single event.
-						SystemManager.prototype.press(e, entities);
-					});
-				});
-
-				return button;
-
-			})();
 
 		</script>
 
@@ -2097,79 +2130,26 @@
 
 		//	## Local Player entity instance.
 		//	Local player is a WorldControllable-type entity instance.
-		//	Local player is world and user controllable, and animated.
+		//	Local player is world-user-animate-controllable.
+		//	Local player has a character controller.
 		//	Local player has an animation controller.
-		//	Local player needs an AnimationControllerUpdatingSystem 
-		//	to update its animation controller.
-
-			function isAnimationControllable(entity){
-			//	Must have a MW.AnimationController component.
-
-			//	NOTICE: All components must be "false" to pass test.
-				var components = [
-					entity.AnimationController === undefined,
-				];
-
-			//	NOTICE: all components must be false:(!undefined) to pass test.
-			//	debugMode && console.log( components ); 
-
-			//	if ( a component is undefined:true ) return false.
-				while ( components.length ){
-					if ( components.shift() ) return false;
-				}
-
-				return true;
-			}
-
-			function AnimationControllerUpdatingSystem(dt, entities){
-
-				var system = arguments.callee.name;
-				var collected = [], collectId = [];
-
-			//	Collect entities.
-				for (var i = 0; i < entities.length; i++){
-
-					if ( isAnimationControllable(entities[i]) ) {
-						collected.push( entities[i] );
-						collectId.push( entities[i]._id);
-					}
-				}
-
-				if ( !collected.length ) return;
-			//	debugMode && console.log( syslogcid( system, collectId ) );
-
-				while ( collected.length ){
-					update( collected.shift() );
-				}
-
-				function update( entity ){
-					if ( !entity.State.isAnimating ) return;
-
-					try {
-
-					//	entity.AnimationController.update(dt);
-					//	console.log( "updating" );
-
-					} catch(err){
-						debugMode && console.log(err);
-					}
-				}
-
-			}
+		//	Local player takes camera and camera-light controls.
 
 			const localPlayer = (function(){
 
 				var url = "/ecs/fbx/Idle (2).fbx";
 				var entity = new Entity(); // entity instance.
+				debugMode && console.log( clock );
 
 			//	Load the animated 3D model.
 				var loader = new THREE.FBXLoader();
 				loader.load( url, function( group ){
 
-				//	Group component have two children component:
-				//	an armature component and a skinned mesh component.
+				//	manny = group; // for debugging only.
+				//	Group (is not component) have two children:
+				//	an armature and a skinned mesh (are not components).
 
-				//	All children in group have scale 100. We fix this:
+				//	All children in group have scale 100. Fix this:
 					group.traverse(function( child ){
 						var s = 1; 
 						if ( child.scale !== undefined ) {
@@ -2184,96 +2164,210 @@
 				//	Add group to scene.
 					scene.add( group );
 
-				//	Add component to entity.
-					entity.Group = group;  // bypass add() method.
+				//	Add component to entity (is not component).
+				//	entity.Group = group;  // bypass add() method.
 
 					var r = 0.85; // radius.
 
-				//	localPlayer has a bounding sphere helper component.
+				//	localPlayer has a bounding sphere helper (not a component, could be entity).
 					var helper = (function( radius ){
 						var sphere = new THREE.SphereGeometry( radius, 8, 6 );
 						var geometry = new THREE.EdgesGeometry( sphere );
 						var material = new THREE.LineBasicMaterial( { color: 0xff0000 } );
-						var component = new THREE.LineSegments( geometry, material );
-						component.isComponent = true;
-						component.position.y = radius;
-						component.name = "localPlayer helper";
+						var segments = new THREE.LineSegments( geometry, material );
+						segments.position.y = radius;
+						segments.name = "localPlayer helper";
 					//	Add helper to scene.
-						entity.Group.add( component );
-						return component;
+						group.add( segments );
+						return segments;
 					})( r );
+				//	Add component to entity (not a component).
+				//	entity.Helper = helper; // bypass add() method.
 
-				//	Add component to entity.
-					entity.Helper = helper; // bypass add() method.
+				//	localPlayer has a charecter controller (not a component).
+					var characterController = (function(object, radius){  // global for debuggin only.
 
-				//	localPlayer has a charecter controller component.
-					var characterController = (function(object, radius){
-					//	Create controller component instance.
-						var component = new MW.CharacterController(object, radius);
-						component.isComponent = true;
-						component.movementSpeed = 5; // (m/fps)
-						component.maxSlopeGradient = 0.5; // important!
+					//	Create controller.
+						var controller = new MW.CharacterController(object, radius);
+
+					//	Initialize.
+						controller.movementSpeed = 5; // (m/fps)
+						controller.maxSlopeGradient = 0.5; // important!
+
 					//	synch with 3d model front angle.
-						component.direction += Math.PI; // important!
-					//	Add controller to world.
-						world.add( component ); // important!
-						return component;
+						controller.direction += Math.PI; // important!
+
+					//	Add controller to world (start controller update).
+						world.add( controller ); // important! updating controller.
+
+						(function update(){
+							requestAnimationFrame( update );
+						//	Update rotation.
+							object.rotation.y = controller.direction + Math.PI; // important!
+						//	Keep object on ground.
+							object.position.y = controller.center.y - controller.radius;
+						})();
+
+						return controller;
 					})( group, r );
 
-				//	localPlayer has an animation controller component.
+
+				//	Bind keyInputControls events.
+
+					keyInputControls.addEventListener( "movekeyon", function (e) { 
+						characterController.isRunning = true;
+					});
+					keyInputControls.addEventListener( "movekeyoff", function (e) { 
+						characterController.isRunning = false;
+					});
+					keyInputControls.addEventListener( "jumpkeypress", function (e) { 
+						characterController.jump();
+					});
+
+				//	Synch keyInput and camera controls.
+					keyInputControls.addEventListener( "movekeychange",  function (e) {
+						var rad = 2 * Math.PI; // THREE.Math.degToRad( 360 );
+						var cameraFrontAngle = cameraControls.getFrontAngle();
+						var keyInputFrontAngle = keyInputControls.frontAngle;
+						characterController.direction = rad - cameraFrontAngle + keyInputFrontAngle;
+					});
+
+				//	Bind virtualJoystick events.
+
+					virtualJoystick.addEventListener( "active", function(e) { 
+
+						var isOnAir = ( 
+							characterController.isJumping 
+						|| !characterController.isGrounded 
+						||  characterController.isOnSlope );
+						if ( isOnAir ) return;
+
+						characterController.isRunning = true;
+					});
+
+					virtualJoystick.addEventListener( "disactive", function(e) { 
+
+						var isOnAir = ( 
+							characterController.isJumping 
+						|| !characterController.isGrounded 
+						||  characterController.isOnSlope );
+						if ( isOnAir ) return;
+
+						characterController.isRunning = false;
+					});
+
+				//	Start virtualJoystick update.
+					(function update(){
+						requestAnimationFrame( update );
+						virtualJoystick.update( characterController );
+					})();
+
+				//	Bind jumpButton events.
+				//	Use clearTimeout to event listeners to ensure last event parsing.
+				//	Because "press" event fires twice, we use the clearTimeout method 
+				//	to parse only the last "press" event.
+					(function(){
+						var interval;
+						jumpButton.addEventListener( "press", function(e) { 
+						//	debugMode && console.log(e); // double event.
+							clearTimeout( interval );
+							interval = setTimeout(function(){
+							//	debugMode && console.log(e); // single event.
+								characterController.jump();
+							});
+						});
+					})();
+
+				//	localPlayer has an animation controller.
 					var animations = group.animations;
 					group.animations[0].name = "idling";
-					var animationController = (function( object ){
-						var component = new MW.AnimationController( object );
-						debugMode && console.log( "animations:", Object.keys( component.motion ).join() );
-						var clock = new THREE.Clock();
+
+				//	Start mixer updating immidiatly when animation controller created.
+				//	Not need for an animation updating system to update the animation mixer,
+				//	but need an animation manager to manage which animation is currently playing. 
+				//	Can be done with character controller by adding event listeners?
+
+					var animationController = (function(){ // global for debuggin only.
+
+						var controller = new MW.AnimationController( group );
+						debugMode && console.log( "animations:", Object.keys( controller.motion ).join() );
+
+					//	Bind character controller events.
 						characterController.addEventListener( "startIdling",  function () { 
-							component.play( "idling" ); 
+							controller.play( "idling" ); // logic, must go to SystemManager?
 						});
+
+					//	Bind these events later when you have load the animations.
+					//	characterController.addEventListener( "startWalking",  function () { 
+						//	animationController.play( "running" ); 
+					//	});
+					//	characterController.addEventListener( "startSliding", function () { 
+						//	animationController.play( "wobbling" ); 
+					//	});
+					//	characterController.addEventListener( "startFalling", function () { 
+						//	animationController.play( "wobbling" ); 
+					//	});
+					//	characterController.addEventListener( "startJumping", function() { 
+						//	if ( !characterController.isRunning ) {
+						//		animationController.play( "jumpingUp" ); 
+						//	} else {
+						//		animationController.play( "runningJump" );
+						//	}
+					//	});
+
+					//	Start animation controller mixer.
+						var clock = new THREE.Clock(); // needs own clock. Why?
 						(function update(){
 							requestAnimationFrame( update );
 							var delta = clock.getDelta();
-							component.update( delta );
+							controller.update( delta );
 						})();
+						
+						return controller;
+					})();
+
+				//	localPlayer skinned mesh has a skeleton helper (not a component, could be entity).
+					var skeletonHelper = (function( armature ){
+						var component = new THREE.SkeletonHelper(armature);
+						scene.add( component );
 						return component;
-					})( group );
+					})( group.getObjectByName("Armature") );
+				//	Add component to entity (not a component).
+				//	entity.SkeletonHelper = skeletonHelper;
 
 				//	Add components to make entity controllable.
-				//	localPlayer components: position, rotation, direction, controller.
-					entity.Position = group.position; // bypass add() method.
-					entity.Rotation = group.rotation; // bypass add() method.
+				//	localPlayer components: position, rotation, direction.
+				//	entity.Rotation = group.rotation; // bypass add() method.
+					entity.Position = characterController.center; // bypass add() method.
 					entity.Direction = characterController.direction; // bypass add() method.
-					entity.Controller = characterController; // bypass add() method.
-					entity.AnimationController = animationController; // bypass add() method.
-
 				//	Add user-control components to make entity user-controllable.
-					entity.VirtualJoystick = virtualJoystick; // bypass add() method.
-					entity.KeyInputControl = keyInputControls; // bypass add() method.
+				//	entity.VirtualJoystick = virtualJoystick; // (not a component).
+				//	entity.KeyInputControl = keyInputControls; // (not a component).
 
-				//	Use state component for metadata
-				//	and system activating flags.
+				//	Take camera light.
+				//	cameraLight.target = group;
+				//	Take camera controls.
+				//	cameraControls.offset.y = r;
+				//	cameraControls.trackObject = group;
+
+					takeCameraLight( group );
+					takeCameraControls( group, 0.85 );
+
+				//	Use state component to help system manager?
 					entity.State = {
 						isSelected: true,
-					//	isAnimating: true,
+						isAnimating: true,
 						isLocalPlayer: true,
 						hasCameraLight:true,
 						hasCameraControls:true,
 					};
 
-				//	Take camera light.
-					cameraLight.target = group;
-				//	Take camera controls.
-					cameraControls.offset.y = r;
-					cameraControls.trackObject = group;
+				//	Start animation.
+					characterController.dispatchEvent( {type:"startIdling"} );
 
-				//	takeCameraLight( entity, entity.Group );
-				//	takeCameraControls( entity, entity.Group, 0.85 );
-
-				//	Push localPlayer entity to queue.
+				//	Push localPlayer entity to entity manager.
 					entities.push( entity ); // important!
 					debugMode && console.log( entity );
-
-					characterController.dispatchEvent( {type:"startIdling"} );
 				});
 
 			//	debugging.
@@ -2281,22 +2375,6 @@
 
 			})();
 
-		//	Helpers.
-
-			function takeCameraLight( entity, target ){
-				if ( !entity || !target ) return;
-				if ( entity.State === undefined ) return;
-				if ( !entity.State.hasCameraLight ) return;
-				SystemManager.cameraLight.target = target;
-			}
-
-			function takeCameraControls( entity, target, offset ){
-				if ( !entity || !target ) return;
-				if ( entity.State === undefined ) return;
-				if ( !entity.State.hasCameraControls ) return;
-				SystemManager.cameraControls.trackObject = target;
-				SystemManager.cameraControls.offset.y = offset || 0;
-			}
 
 
 		//	Debugging test.
