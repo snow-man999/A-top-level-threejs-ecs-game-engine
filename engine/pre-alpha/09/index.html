@@ -846,17 +846,19 @@
 
 				var joystick = new virtualInput.Joystick( $( "#joystick-controls-2" ), 94, { id: "joystick2" } );
 
-				joystick.update = function( entity ){
+			//	Update.
 
-					if ( joystick.isActive ) {
-						var rad = 3 * Math.PI/2; // 270 deg.
-						var joystickAngle = joystick.angle;
-						var cameraFrontAngle = cameraControls.getFrontAngle();
-					//	Update direction.
-						entity.characterController.direction = rad - cameraFrontAngle + joystickAngle;
-					}
+				function updateDirection( entity ){
+					var rad = 3 * Math.PI/2; // 270 deg.
+					var joystickAngle = joystick.angle;
+					var cameraFrontAngle = cameraControls.getFrontAngle();
+					entity.characterController.direction = rad - cameraFrontAngle + joystickAngle;
+				}
+
+				joystick.update = function( entity ){
+					if ( joystick.isActive ) updateDirection( entity );
 				};
-				
+
 			//	Bind virtualJoystick events.
 
 				function isOnAir( entity ){
@@ -865,15 +867,22 @@
 					|| entity.characterController.isOnSlope );
 				}
 
+				function startRunning( entity ){
+					if ( isOnAir( entity ) ) return;
+					entity.characterController.isRunning = true;
+				}
+
+				function stopRunning(entity){
+					if ( isOnAir( entity ) ) return;
+					entity.characterController.isRunning = false;
+				}
+
 				joystick.addEventListener( "active", function(e) { 
 					this.entities = entities.filter(function( entity ){
 						return !!entity.characterController;
 					});
 					for (var i = 0; i < this.entities.length; i++ ){
-						(function(entity){
-							if ( isOnAir( entity ) ) return;
-							entity.characterController.isRunning = true;
-						})( this.entities[i] );
+						startRunning( this.entities[i] );
 					}
 				});
 
@@ -882,18 +891,9 @@
 						return !!entity.characterController;
 					});
 					for (var i = 0; i < this.entities.length; i++ ){
-						(function(entity){
-							if ( isOnAir( entity ) ) return;
-							entity.characterController.isRunning = false;
-						})( this.entities[i] );
+						stopRunning( this.entities[i] );
 					}
 				});
-
-			//	Start virtualJoystick update.
-			//	(function update(){
-			//		requestAnimationFrame( update );
-			//		joystick.update( entity );
-			//	})();
 
 				return joystick;
 
@@ -910,6 +910,10 @@
 			//	Because "press" event fires twice, we use the clearTimeout method 
 			//	to parse only the last "press" event.
 
+				function startJumping( entity ){
+					entity.characterController.jump();
+				}
+
 				button.addEventListener( "press", function(e) {
 				//	debugMode && console.log(e); // double event.
 
@@ -922,9 +926,7 @@
 						});
 
 						for (var i = 0; i < button.entities.length; i++ ){
-							(function(entity){
-								entity.characterController.jump();
-							})( button.entities[i] );
+							startJumping( button.entities[i] );
 						}
 
 					});
@@ -934,110 +936,75 @@
 
 			})();
 
-
 		//	Key Input Controls.
 
-			SystemManager.prototype.keyInputControls = (function(){
-				return new MW.KeyInputControl();
-			})();
+			SystemManager.prototype.keyInputControls = (function( cameraControls ){
+				
+				var keyInputControls = new MW.KeyInputControl();
 
-		//	KeyInputControl events.
-			SystemManager.prototype.keyInputControls.addEventListener( "movekeyon", function (e) { 
-				this.entities = entities.filter(function( entity ){
-					return !!entity.keyInputControls && !!entity.characterController;
-				});
-				for (var i = 0; i < this.entities.length; i++ ){
-					(function(entity){
-						entity.characterController.isRunning = true;
-					})( this.entities[i] );
+			//	KeyInputControl events.
+
+				function startJumping( entity ){
+					entity.characterController.jump();
 				}
-			});
 
-			SystemManager.prototype.keyInputControls.addEventListener( "movekeyoff", function (e) { 
-				this.entities = entities.filter(function( entity ){
-					return !!entity.keyInputControls && !!entity.characterController;
-				});
-				for (var i = 0; i < this.entities.length; i++ ){
-					(function(entity){
-						entity.characterController.isRunning = false;
-					})( this.entities[i] );
+				function startRunning( entity ){
+					entity.characterController.isRunning = true;
 				}
-			});
 
-			SystemManager.prototype.keyInputControls.addEventListener( "jumpkeypress", function (e) { 
-				this.entities = entities.filter(function( entity ){
-					return !!entity.keyInputControls && !!entity.characterController;
-				});
-				for (var i = 0; i < this.entities.length; i++ ){
-					(function(entity){
-						entity.characterController.jump();
-					})( this.entities[i] );
+				function stopRunning( entity ){
+					entity.characterController.isRunning = false;
 				}
-			});
 
-		//	Synch keyInput and camera controls.
-			SystemManager.prototype.keyInputControls.addEventListener( "movekeychange",  function (e) {
-				this.entities = entities.filter(function( entity ){
-					return !!entity.keyInputControls && !!entity.characterController;
-				});
-				var rad = 2 * Math.PI; // THREE.Math.degToRad( 360 );
-				var cameraFrontAngle = cameraControls.getFrontAngle();
-				var keyInputFrontAngle = this.frontAngle; // SystemManager.prototype.keyInputControls
-				for (var i = 0; i < this.entities.length; i++ ){
-					(function(entity){
-						entity.characterController.direction = rad - cameraFrontAngle + keyInputFrontAngle;
-					})( this.entities[i] );
+				function updateDirection( entity ){
+					var rad = 2 * Math.PI; // THREE.Math.degToRad( 360 );
+					var cameraFrontAngle = cameraControls.getFrontAngle();
+					var keyInputFrontAngle = keyInputControls.frontAngle;
+					entity.characterController.direction = rad - cameraFrontAngle + keyInputFrontAngle;
 				}
-			});
 
-		//	SystemManager.prototype.movekeyon = function(e, entities){
-			//	debugMode && console.log( e );
-			//	if ( e.type != "movekeyon" ) return;
-			//	Define movekeyon event systems order.
-			//	KeyInputControllerStateSystem(e, entities);
-		//	};
-		//	SystemManager.prototype.movekeyoff = function(e, entities){
-			//	debugMode && console.log( e );
-			//	if ( e.type != "movekeyoff" ) return;
-			//	Define movekeyoff event systems order.
-			//	KeyInputControllerStateSystem(e, entities);
-		//	};
-		//	SystemManager.prototype.movekeychange = function(e, entities){
-			//	debugMode && console.log( e );
-			//	if ( e.type != "movekeychange" ) return;
-			//	Define movekeychange event systems order.
-			//	KeyInputControllerStateSystem(e, entities);
-		//	};
-		//	SystemManager.prototype.jumpkeypress = function(e, entities){
-			//	debugMode && console.log( e );
-			//	if ( e.type != "jumpkeypress" ) return;
-			//	Define jumpkeypress event systems order.
-			//	KeyInputControllerStateSystem(e, entities);
-		//	};
+				keyInputControls.addEventListener( "movekeyon", function (e) { 
+					this.entities = entities.filter(function( entity ){
+						return !!entity.keyInputControls && !!entity.characterController;
+					});
+					for (var i = 0; i < this.entities.length; i++ ){
+						startRunning( this.entities[i] );
+						updateDirection( this.entities[i] );
+					}
+				});
 
-		//	VirtualJoystick events.
+				keyInputControls.addEventListener( "movekeyoff", function (e) { 
+					this.entities = entities.filter(function( entity ){
+						return !!entity.keyInputControls && !!entity.characterController;
+					});
+					for (var i = 0; i < this.entities.length; i++ ){
+						stopRunning( this.entities[i] );
+						updateDirection( this.entities[i] );
+					}
+				});
 
-		//	SystemManager.prototype.active = function(e, entities){
-			//	debugMode && console.log( e );
-			//	if ( e.type != "active" ) return;
-			//	Define active event systems order.
-			//	JoystickControllerStateSystem(e, entities);
-		//	};
-		//	SystemManager.prototype.disactive = function(e, entities){
-			//	debugMode && console.log( e );
-			//	if ( e.type != "disactive" ) return;
-			//	Define disactive event systems order.
-			//	JoystickControllerStateSystem(e, entities);
-		//	};
+			//	Synch keyInput and camera controls.
+				keyInputControls.addEventListener( "movekeychange",  function (e) {
+					this.entities = entities.filter(function( entity ){
+						return !!entity.keyInputControls && !!entity.characterController;
+					});
+					for (var i = 0; i < this.entities.length; i++ ){
+						updateDirection( this.entities[i] );
+					}
+				});
 
-		//	JumpButton events.
+				keyInputControls.addEventListener( "jumpkeypress", function (e) { 
+					this.entities = entities.filter(function( entity ){
+						return !!entity.keyInputControls && !!entity.characterController;
+					});
+					for (var i = 0; i < this.entities.length; i++ ){
+						startJumping( this.entities[i] );
+					}
+				});
 
-		//	SystemManager.prototype.press = function(e, entities){
-			//	debugMode && console.log( e );
-			//	if ( e.type != "press" ) return;
-			//	Define press event systems order.
-			//	KeyInputControllerStateSystem(e, entities);
-		//	};
+				return keyInputControls;
+
+			})( SystemManager.prototype.cameraControls );
 
 		//	Keyboard events.
 
@@ -1138,7 +1105,7 @@
 						SystemManager.prototype.virtualJoystick.update( entity );
 					})( entities[i] );
 
-				//	Update rotation.
+				//	Update rotation.y
 					if ( entities[i].characterController ) (function(entity){
 						var object = entity.characterController.object;
 						var controller = entity.characterController;
@@ -1373,90 +1340,21 @@
 		<script>
 
 		//	Camera Controls.
-
 			const cameraControls = SystemManager.prototype.cameraControls;
 
-		//	const cameraControls = (function(){
-		//		var object3d = new THREE.Object3D();
-		//		var options = {	
-		//			el: renderer.domElement,
-		//			offset: new THREE.Vector3( 0, 0, 0 ), // eye height.
-		//			radius: 2, // default distance of the character to the camera.
-		//			minRadius: 2,
-		//			maxRadius: 10,
-		//			rigidObjects: [],
-		//		};
-		//		var _cameraControls = new MW.TPSCameraControl(
-		//			camera, 	// three.js camera.
-		//			object3d,	// tracking object.
-		//			options
-		//		);
-		//		(function update(){
-		//			requestAnimationFrame( update );
-		//			_cameraControls.update();
-		//			_cameraControls.frontAngle = _cameraControls.getFrontAngle();
-		//		})();
-		//		return _cameraControls;
-		//	})();
-
 		//	Camera Virtual Joystick.
-			
 			const cameraJoystick = SystemManager.prototype.cameraJoystick;
 
-		//	const cameraJoystick = (function(){
-		//		var joystickControls = document.createElement( "div" );
-		//		joystickControls.id = "joystick-controls-1";
-		//		joystickControls.classList.add("joystick-controls");
-		//		document.body.appendChild( joystickControls );
-		//		var joystick = new virtualInput.Joystick( $( "#joystick-controls-1" ), 94, { id: "joystick1" } );
-		//		joystick.update = function(){
-		//			if ( this.isActive ) {
-		//				cameraControls.setLatLon(
-		//					cameraControls.lat + this.position.y * 0.5, // deg.
-		//					cameraControls.lon - this.position.x        // deg.
-		//				);
-		//			}
-		//		};
-		//		(function update(){
-		//			requestAnimationFrame( update );
-		//			joystick.update();
-		//		})();
-		//		return joystick;
-		//	})();
-
 		//	Character Virtual Joystick.
-
 			const virtualJoystick = SystemManager.prototype.virtualJoystick;
 
-		//	const virtualJoystick = (function(){
-		//		var joystickControls = document.createElement( "div" );
-		//		joystickControls.id = "joystick-controls-2";
-		//		joystickControls.classList.add("joystick-controls");
-		//		document.body.appendChild( joystickControls );
-		//		var joystick = new virtualInput.Joystick( $( "#joystick-controls-2" ), 94, { id: "joystick2" } );
-		//		joystick.update = function( controller ){
-		//			if ( this.isActive ) {
-		//				var rad = 3 * Math.PI/2; // 270 deg.
-		//				var joystickAngle = this.angle;
-		//				var cameraFrontAngle = cameraControls.getFrontAngle();
-		//				controller.direction = rad - cameraFrontAngle + joystickAngle;
-		//			}
-		//		};
-		//		return joystick;
-		//	})();
-
 		//	Jump Button.
-
 			const jumpButton = SystemManager.prototype.jumpButton;
 
-		//	const jumpButton = new virtualInput.Button( $( "#joystick-controls-1" ), 58, { id: "jumpButton", label: "<b>JUMP</b>" } );
-
 		//	Key Input Controls.
-
 			const keyInputControls = SystemManager.prototype.keyInputControls;
 
 		//	Helpers.
-
 			function takeCameraLight( target ){
 				cameraLight.target = target;
 			}
@@ -1506,7 +1404,7 @@
 					var r = 0.85; // radius.
 
 				//	localPlayer has a bounding sphere helper.
-					var helper = (function( radius ){
+					var boundingSphere = (function( radius ){
 						var sphere = new THREE.SphereGeometry( radius, 8, 6 );
 						var geometry = new THREE.EdgesGeometry( sphere );
 						var material = new THREE.LineBasicMaterial( { color: 0xff0000 } );
@@ -1547,67 +1445,6 @@
 
 					debugMode && console.log( characterController );
 
-
-				//	Bind keyInputControls events.
-
-				//	keyInputControls.addEventListener( "movekeyon", function (e) { 
-				//		characterController.isRunning = true;
-				//	});
-				//	keyInputControls.addEventListener( "movekeyoff", function (e) { 
-				//		characterController.isRunning = false;
-				//	});
-				//	keyInputControls.addEventListener( "jumpkeypress", function (e) { 
-				//		characterController.jump();
-				//	});
-				//	Synch keyInput and camera controls.
-				//	keyInputControls.addEventListener( "movekeychange",  function (e) {
-				//		var rad = 2 * Math.PI; // THREE.Math.degToRad( 360 );
-				//		var cameraFrontAngle = cameraControls.getFrontAngle();
-				//		var keyInputFrontAngle = keyInputControls.frontAngle;
-				//		characterController.direction = rad - cameraFrontAngle + keyInputFrontAngle;
-				//	});
-
-				//	Bind virtualJoystick events.
-
-				//	virtualJoystick.addEventListener( "active", function(e) { 
-				//		var isOnAir = ( 
-				//			characterController.isJumping 
-				//		|| !characterController.isGrounded 
-				//		||  characterController.isOnSlope );
-				//		if ( isOnAir ) return;
-				//		characterController.isRunning = true;
-				//	});
-				//	virtualJoystick.addEventListener( "disactive", function(e) { 
-				//		var isOnAir = ( 
-				//			characterController.isJumping 
-				//		|| !characterController.isGrounded 
-				//		||  characterController.isOnSlope );
-				//		if ( isOnAir ) return;
-				//		characterController.isRunning = false;
-				//	});
-				//	Start virtualJoystick update.
-				//	(function update(){
-				//		requestAnimationFrame( update );
-				//		virtualJoystick.update( characterController );
-				//	})();
-
-				//	Bind jumpButton event.
-
-				//	Use clearTimeout to event listeners to ensure last event parsing.
-				//	Because "press" event fires twice, we use the clearTimeout method 
-				//	to parse only the last "press" event.
-				//	(function(){
-				//		var interval;
-				//		jumpButton.addEventListener( "press", function(e) { 
-				//		//	debugMode && console.log(e); // double event.
-				//			clearTimeout( interval );
-				//			interval = setTimeout(function(){
-				//			//	debugMode && console.log(e); // single event.
-				//				characterController.jump();
-				//			});
-				//		});
-				//	})();
-
 				//	localPlayer has an animation controller.
 					var animations = group.animations;
 					group.animations[0].name = "idling";
@@ -1629,29 +1466,6 @@
 							var delta = clock.getDelta();
 							controller.update( delta );
 						})();
-
-					//	Bind character controller events.
-					//	All characters skinned 3d models (avatars) must have at least one "idling" animation.
-					//	characterController.addEventListener( "startIdling",  function () { 
-					//		controller.play( "idling" );
-					//	});
-					//	Bind these events later when you have load the animations.
-					//	characterController.addEventListener( "startWalking",  function () { 
-					//		animationController.play( "running" ); 
-					//	});
-					//	characterController.addEventListener( "startSliding", function () { 
-					//		animationController.play( "wobbling" ); 
-					//	});
-					//	characterController.addEventListener( "startFalling", function () { 
-					//		animationController.play( "wobbling" ); 
-					//	});
-					//	characterController.addEventListener( "startJumping", function() { 
-					//		if ( !characterController.isRunning ) {
-					//			animationController.play( "jumpingUp" ); 
-					//		} else {
-					//			animationController.play( "runningJump" );
-					//		}
-					//	});
 						
 						return controller;
 					})();
@@ -1675,6 +1489,8 @@
 				//	And components.
 				//	localPlayer.cameraLight = cameraLight;
 				//	localPlayer.cameraControls = cameraControls;
+					localPlayer.boundingSphere = boundingSphere;
+					localPlayer.skeletonHelper = skeletonHelper;
 					localPlayer.keyInputControls = keyInputControls;
 					localPlayer.joystickControls = virtualJoystick;
 					localPlayer.characterController = characterController;
@@ -1740,17 +1556,7 @@
 
 		//	## Runtime.
 
-		//	Init.
-
-		//	Main Loop.
-
 			SystemManager.prototype.runtime();
-
-		//	Interval/Timeout.
-
-			//	Add here SystemManager.prototype.interval systems.
-
-		//
 
 		</script>
 
