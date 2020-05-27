@@ -828,9 +828,9 @@
 
 			})( SystemManager.prototype.cameraControls );
 
-		//	Virtual Joystick.
+		//	Joystick Controls.
 
-			SystemManager.prototype.virtualJoystick = (function( cameraControls ){
+			SystemManager.prototype.joystickControls = (function( cameraControls ){
 
 				var joystickControls = document.createElement( "div" );
 				joystickControls.id = "joystick-controls-2";
@@ -1096,7 +1096,7 @@
 
 				//	Update direction.
 					if ( entities[i].characterController ) (function(entity){
-						SystemManager.prototype.virtualJoystick.update( entity );
+						SystemManager.prototype.joystickControls.update( entity );
 					})( entities[i] );
 
 				//	Update rotation.y
@@ -1341,7 +1341,7 @@
 			const cameraJoystick = SystemManager.prototype.cameraJoystick;
 
 		//	Character Virtual Joystick.
-			const joystickControls = SystemManager.prototype.virtualJoystick;
+			const joystickControls = SystemManager.prototype.joystickControls;
 
 		//	Jump Button.
 			const jumpButton = SystemManager.prototype.jumpButton;
@@ -1405,7 +1405,7 @@
 				var characterController = (function(object, radius){
 				//	Create controller.
 					var controller = new MW.CharacterController(object, radius);
-				//	Initialize.
+				//	Initialize controller.
 					controller.movementSpeed = 5; // (m/fps)
 					controller.maxSlopeGradient = 0.5; // important!
 				//	synch with 3d model front angle.
@@ -1436,7 +1436,7 @@
 		//	entity with avatar loading.
 
 			(function(){
-				
+
 				var entity = new Entity();
 
 			//	Load the animated 3D model.
