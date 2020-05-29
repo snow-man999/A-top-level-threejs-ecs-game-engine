@@ -113,7 +113,6 @@
 			};
 
 		//	save_file.js
-
 			function saveString( text, filename ) {
 				save( new Blob( [ text ], { type: "text/plain" } ), filename );
 			}
@@ -211,6 +210,31 @@
 		//	[2] Iterate over those keys.
 		//	[3] Retrieve a property descriptor.
 		//	[4] Use that property descriptor to create an own property in target.
+
+		</script>
+
+		<script>
+
+		//	TabUI.js
+
+			(function(){
+
+				var sidePanel = createSidePanel();
+				var loginTab = TabUI.add( "Login", "login-tab" );
+				var debugTab = TabUI.add( "Debug", "debug-tab" );
+				var levelTab = TabUI.add( "Levels", "level-tab" );
+				var cameraTab = TabUI.add( "Camera", "camera-tab" );
+				var controlTab = TabUI.add( "Controls", "control-tab" );
+				var materialTab = TabUI.add( "Material", "material-tab" );
+				var animationTab = TabUI.add( "Animations", "animation-tab" );
+				var pathfinderTab = TabUI.add( "Pathfinder", "pathfinder-tab" );
+
+				document.body.appendChild( sidePanel );
+				TabUI.append("Animations", "Debug" );
+				TabUI.Animations.role.classList.add("active");
+				TabUI.Animations.tab.classList.add("in","active");
+
+			})();
 
 		</script>
 
@@ -1358,6 +1382,152 @@
 				cameraControls.trackObject = target;
 				cameraControls.offset.y = offset || 0;
 			}
+
+		</script>
+
+		<script>
+
+		//	"animations" is a named entity that hold all animation clips.
+			const animations = new Entity(); // important!
+			entities.push( animations );
+
+		//	Animation tab.
+
+			(function(){
+
+				var tab = TabUI.Animations.tab;
+				var row = document.createElement("h3");
+				row.textContent = "Animation";
+
+				var select = document.createElement("select");
+				select.id = "animation-droplist";
+				select.style.cssText = "width:180px;color:#000;" // float:left;
+					+ "border:1px solid;border-radius:4px;padding:2px 4px 4px 4px;"
+					+ "font-size:20px;margin-left:10px;";
+
+				row.appendChild( select );
+				tab.appendChild( row );
+
+			})();
+
+			(function(){
+
+			//	Import Animation.
+
+				var tab = TabUI.Animations.tab;
+				var row = document.createElement("div");
+				row.style.cssText = "margin:10px 12px;height:35px;text-align:center;";
+
+				var button1 = IdleButton();
+				var button2 = ImportAnimationButton();
+
+				row.appendChild( button1 );
+				row.appendChild( button2 );
+				tab.appendChild( row );
+
+				function ImportAnimationButton() {
+
+					var button = document.createElement("div");
+					button.id = "import-animaton";
+					button.textContent = "Import animation";
+					button.style.cssText = "min-width:60%;width:180px;float:right;height:40px;font-size:large;";
+					button.classList.add( "form-control", "btn", "btn-primary", "btn-white-outline", "gradient-btn" );
+
+					var input = document.createElement("input");
+					input.type = "file";
+					input.style.display = "none";
+					input.setAttribute("multiple", "");
+
+					var k = 0; // important!
+					input.addEventListener( "change", function(){
+
+						var select = document.getElementById("animation-droplist");
+						if ( !select ) return;
+
+						for ( var i = 0; i < input.files.length; i++ ) {
+							(function( file ){
+
+								var filename = file.name.replace(".fbx", "");
+								var extension = file.name.split( "." ).pop().toLowerCase();
+
+								var reader = new FileReader();
+
+								reader.addEventListener( "progress", function ( e ) {
+									var size = "(" + Math.floor( e.total / 1000 ).format() + " KB)";
+									var progress = Math.floor( ( e.loaded / e.total ) * 100 ) + "%";
+									debugMode && console.log( "Loading", file.name, size, progress );
+								});
+
+								reader.addEventListener( "load", function ( e ) {
+
+									var data = reader.result;
+									var loader = new THREE.FBXLoader();
+									var group = loader.parse( data );
+								//	debugMode && console.log( group );
+
+								//	Add animations.
+									if ( !group.animations.length ) return;
+									debugMode && console.log( group.animations );
+
+								//	Each clip is a component of animations entity.
+									group.animations.forEach( function( clip ){
+									//	Add clip to animations entity.
+										animations[ clip.uuid ] = clip;
+									//	create option.
+										clip.name = filename;
+										var name = ++k+"."+filename;
+										var option = document.createElement("option");
+										option.text = name;
+										option.value = clip.uuid;
+										select.appendChild( option );
+									});
+
+								}, false );
+								reader.readAsArrayBuffer( file );
+
+							})( input.files[i] );
+						}
+
+					});
+
+					button.addEventListener( "click", function(){
+						
+						input.value = "";
+						input.click();
+
+					});
+
+					button.appendChild( input );
+					return button;
+
+				}
+
+				function IdleButton(){
+
+					var button = document.createElement("div");
+					button.id = "idle-animaton";
+					button.textContent = "Pause";
+					button.style.cssText = "max-width:120px;width:100px;float:left;height:40px;font-size:large;";
+					button.classList.add( "form-control", "btn", "btn-primary", "btn-white-outline", "gradient-btn" );
+
+					function playIdling( entity ){
+						if ( entity.animationController.currentMotionName == "idling" ) return;
+						entity.animationController.play( "idling" ); 
+					}
+
+					button.addEventListener( "click", function(){
+						button.entities = entities.filter(function( entity ){
+							return !!entity.characterController && !!entity.animationController;
+						});
+						for (var i = 0; i < button.entities.length; i++ ) {
+							playIdling( button.entities[i] );
+						}
+					});
+
+					return button;
+				}
+
+			})();
 
 		</script>
 
