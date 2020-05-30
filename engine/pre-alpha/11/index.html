@@ -103,48 +103,69 @@
 		<script src="/ecs/engine/Enviroment.js"></script>
 		<script src="/ecs/engine/pre-alpha/Entity.js"></script>
 		<!-- script src="/ecs/engine/pre-alpha/EntityManager.js"></script -->
+
 		<script>
 
-		//	Entity Manager: (inherits from Array class).
-
+		//	Entity Manager: (inherits -extends- Array class).
+		//	source: https://stackoverflow.com/questions/26700164/extending-array-with-es6-classes
 			function EntityManager(){
+				var array = new Array(0);
+			//	array.__proto__ = EntityManager.prototype; // original!
+				Object.setPrototypeOf( array, EntityManager.prototype ); // testing!
+				return array;
+			};
 
-				Array.call( this );
+			EntityManager.prototype = Object.create(Array.prototype);  
+
+			EntityManager.prototype.move = function( entity, new_index ){
+
+				var old_index = this.findIndex(function( item ){
+					return item.id === entity.id;
+				});
+
+				if ( old_index < 0 ) return; // important!
+				if ( old_index == new_index ) return;
+
+				(function( arr, old_index, new_index ){
+
+					if (new_index >= arr.length) {
+						var k = new_index - arr.length + 1;
+						while (k--) {
+							arr.push(undefined);
+						}
+					}
+
+					arr.splice(new_index, 0, arr.splice(old_index, 1)[0]);
+
+				})( this, old_index, new_index);
 
 			};
 
+			EntityManager.prototype.remove = function(){
+			//	params: {number:entity._id} or {object:entity} 
 
-			EntityManager.prototype = Object.assign( Object.create(Array.prototype), {
+				if ( arguments.length < 1 ) return;
 
-				constructor: EntityManager,
-				isArray: true,
+			//	Get removed _ids.
+				var remove_ids = [];
+				for ( var i in arguments ) {
+					var param = arguments[i];
+					if ( typeof param === "number" ) 
+						remove_ids.push( param );
+					else if ( typeof param === "object" && param.isEntity )
+						remove_ids.push( param._id );
+					else continue;
+				}
 
-				move: function( entity, new_index ){
+				if ( !remove_ids.length ) return;
+				console.log( "remove_ids:", remove_ids );
 
-					var old_index = this.findIndex(function( item ){
-						return item.id === entity.id;
-					});
+				var length = remove_ids.length;
+				for ( var j = 0; j < length; j++ ) {
 
-					if ( old_index < 0 ) return; // important!
-					if ( old_index == new_index ) return;
+					var _id = remove_ids[ j ];
 
-					(function( arr, old_index, new_index ){
-
-						if (new_index >= arr.length) {
-							var k = new_index - arr.length + 1;
-							while (k--) {
-								arr.push(undefined);
-							}
-						}
-
-						arr.splice(new_index, 0, arr.splice(old_index, 1)[0]);
-
-					})( this, old_index, new_index);
-
-				},
-
-				remove: function( _id ){
-
+					//	Find index.
 					var index = this.findIndex(function( item ){
 						return item._id === _id;
 					});
@@ -160,16 +181,76 @@
 						removedEntities.push( removed );
 					}
 
-				},
+				}
+			};
 
-				clear: function(){
-					this.length = 0;
-				},
+			EntityManager.prototype.clear = function(){
 
-			});
+				this.length = 0;
 
+			};
+
+		//	Create entities managers.
 			const entities = new EntityManager();
 			const removedEntities = new EntityManager();
+
+		//	Testing.
+		//	Now entities and removedEntities ARE Arrays...
+			console.log( 
+				"entities, removedEntities, ARE Array...",
+				"Array.isArray(entities, removedEntities):", 
+				Array.isArray(entities),       // true,
+				Array.isArray(removedEntities) // true,
+			);
+		//	Now EntityManager.prototype is NOT Array...
+			console.warn( 
+				"EntityManager.prototype is NOT Array...",
+				"Array.isArray(EntityManager.prototype):", 
+				Array.isArray(Object.getPrototypeOf(entities)) // false,
+			);
+		//	and EntityManager.prototype.__proto__ IS Array!
+			console.log( 
+				"EntityManager.prototype.__proto__ IS Array...",
+				"Array.isArray(EntityManager.prototype.__proto__):", 
+				Array.isArray(Object.getPrototypeOf(EntityManager.prototype)) // true,
+			);
+			console.warn( "read about extending array with ES6 classes at:",
+				"https://stackoverflow.com/questions/26700164/extending-array-with-es6-classes"
+			);
+
+
+		//	"https://stackoverflow.com/questions/11337849/ways-to-extend-array-object-in-javascript"
+		//	WARNING: entities and removedEntities ARE NOT Array class.
+		//	entities prototype and removedEntities prototypes ARE Array class.
+		//	console.log( 
+		//		"Array.isArray(entities, removedEntities):", 
+		//		Array.isArray(entities),       // false,
+		//		Array.isArray(removedEntities) // false,
+		//	);
+		//	console.log( 
+		//		"Array.isArray(entities.prototype, removedEntities.prototype):", 
+		//		Array.isArray(Object.getPrototypeOf(entities)),       // true,
+		//		Array.isArray(Object.getPrototypeOf(removedEntities)) // true,
+		//	);
+		//
+		//	EntityManager.prototype.clear = function(){
+		//	Because new EntityManager() is array-like object,
+		//	and not a Array, "this.length = 0;" doen't reset 
+		//	the array. You must first delete array items 
+		//	(leaves an empty item in array) and then set 
+		//	length = 0.
+		//		var self = this;
+		//		var keys = Object.keys(this)
+		//		.filter(function(key){
+		//			return key != "length";
+		//		});
+		//		console.log( keys );
+		//		_delete.call(this, keys);
+		//		this.length = 0;
+		//		function _delete(key){
+		//			delete self[ key ];
+		//		}
+		//	};
 
 		</script>
 
@@ -258,9 +339,9 @@
 			//	The properties are copied from orig to copy via this function:
 
 				function copyOwnPropertiesFrom(target, source) {
-					Object.getOwnPropertyNames(source).forEach(function(propKey) { // [1][2]
-						var desc = Object.getOwnPropertyDescriptor(source, propKey); // [3]
-						Object.defineProperty(target, propKey, desc); // [4]
+					Object.getOwnPropertyNames(source).forEach(function(propKey) {
+						var desc = Object.getOwnPropertyDescriptor(source, propKey);
+						Object.defineProperty(target, propKey, desc);
 					});
 					return target;
 				};
@@ -697,6 +778,10 @@
 		//	Updates.
 
 			SystemManager.prototype.update = function(entities){
+
+			//	Keep self-removed _ids to remove at end of loop-cycle.
+				var toRemoveIds = [];
+
 			//	Define updating systems order.
 				for (var i = 0; i < entities.length; i++ ){
 					var entity = entities[i]; // DO NOT USE .forEach();
@@ -769,10 +854,17 @@
 
 
 				//	SelfRemovedEntity system.
-				//	Remove selfRemoved entities from queue.
+				//	Prepear toRemove selfRemoved entities from queue.
 					if ( entities[i].selfRemoved ) (function(entity){
-						entities.remove( entity._id );
+					//	entities.remove( entity._id );
+						toRemoveIds.push( entity._id );
 					})( entities[i] );
+
+				}
+
+			//	Remove selfRemoved entities from queue.
+				if ( toRemoveIds.length ) {
+					debugMode && console.log( toRemoveIds );
 
 				}
 
@@ -860,8 +952,6 @@
 
 			SystemManager.prototype.runtime = function(){
 
-			//	var system_manager = this;
-
 				var INIT = StateManager.prototype.INIT;
 				var TEAR = StateManager.prototype.TEAR;
 				var STOP = StateManager.prototype.STOP;
@@ -878,6 +968,7 @@
 					START = false; 
 					UPDATE = true;
 				}
+
 
 				(function runtime(){
 
@@ -904,6 +995,9 @@
 					} else if ( TEAR ) {
 						SystemManager.prototype.tear(entities);
 					}
+
+				//	remove self-removed entities.
+				//	entities.remove.call();
 
 					StateManager.prototype.update(entities);
 				//	StateManager.prototype.render(entities);
