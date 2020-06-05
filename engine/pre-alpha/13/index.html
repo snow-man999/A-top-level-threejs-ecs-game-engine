@@ -393,24 +393,11 @@
 
 			})();
 
-		//	(function(){
-		//		scene.traverse(function( child ){
-		//			entities.push({id: child.id});
-		//		});
-		//	})();
-
 		</script>
 
 		<script>
 
 		//	Editor tab.
-
-		//	Create a Object3D entity 
-		//	to hold editor-tab values.
-
-			const editor = new THREE.Object3D();
-			editor.name = "Editor";
-			entities.push({id: editor.id}); // important!
 
 		//	TabUI.append("Editor");
 		//	TabUI.Editor.role.classList.add("active");
@@ -438,57 +425,6 @@
 					select.appendChild( option );
 				})();
 
-				var watchObj = {value:select.value};
-				select.addEventListener("change", function(e){
-					watchObj.value = select.value;
-				});
-
-				var observer = watch(watchObj, "value", function( prop, action, newValue, oldValue ){
-					debugMode && console.log( prop, action, newValue, oldValue );
-
-					(function( value ){
-						var id = parseInt( value );
-						var object = scene.getObjectById( id );
-						if ( !object || !object.isMesh ) return;
-						var uuid = object.geometry.uuid;
-						debugMode && console.log( uuid );
-						octree.removeThreeMesh( uuid );
-						octree.importThreeMesh( object );
-					})( oldValue );
-
-					(function( value ){
-					//	Exit edit mode.
-						if ( newValue != "" ) return;
-						takeCameraControls( localPlayer );
-						keyInputControls.isDisabled = false;
-					})( newValue );
-
-					(function( value ){
-						if ( newValue == "" ) return;
-						keyInputControls.isDisabled = true;
-
-						var id = parseInt( value );
-						var object = scene.getObjectById( id );
-					//	debugMode && console.log( object );
-
-						if ( !object ) return;
-						if ( object === camera ) return;
-						if ( object === cameraLight ) return;
-						if ( object.name == "shadow helper") return;
-						if ( object === cameraLight.shadow.camera ) return;
-						if ( object.name == "shadow camera helper") return;
-						if ( object.geometry && object.geometry.boundingSphere ) {
-							var offset = object.geometry.boundingSphere.center;
-							cameraControls.trackObject = object;
-							cameraControls.offset.copy( offset );
-							cameraControls.offset.y *= 0.5;
-						} else takeCameraControls( object );
-
-						keyInputControls.isDisabled = true;
-					})( newValue );
-
-				});
-
 				row.appendChild( select );
 				tab.appendChild( row );
 
@@ -510,22 +446,12 @@
 					+ "border:1px solid;border-radius:4px;padding:2px 4px 4px 4px;"
 					+ "font-size:20px;margin-left:10px;margin-right:15px;";
 
-				var modes = "position,rotation,scale,dimension";
+				var modes = "position,rotation,scale,quaternion";
 				modes.split(",").forEach(function( name ){
 					var option = document.createElement("option");
 					option.text = name;
 					option.value = name;
 					select.appendChild( option );
-				});
-
-				var watchObj = {value:select.value};
-				select.addEventListener("change", function(e){
-					watchObj.value = select.value;
-				});
-
-				var observer = watch(watchObj, "value", function( prop, action, newValue, oldValue ){
-					debugMode && console.log( prop, action, newValue, oldValue );
-					var entitydroplist = document.getElementById("entities-droplist");
 				});
 
 				row.appendChild( select );
@@ -545,7 +471,7 @@
 				row.style.cssText = "margin:10px 15px;height:40px;";
 				
 				var vect = document.createElement("div");
-				vect.style.cssText = "width:150px;height:40px;float:right;";
+				vect.style.cssText = "width:170px;height:40px;float:right;";
 
 				var prev = document.createElement("li");
 				prev.innerHTML = "&#9668;";
@@ -561,8 +487,8 @@
 				input.id = "input-vector-x";
 				input.setAttribute("placeholder", "x" );
 				input.classList.add("form-control","text-center");
-				input.style.cssText = "color:#fff;border:none;display:inline;width:60px;margin:0px 5px;"
-					+ "text-align:center;font-size:x-large;font-weigth:bold;background:none;";
+				input.style.cssText = "color:#000;border:none;display:inline;width:80px;"
+				+ "margin:0px 5px;text-align:center;font-size:large;font-weigth:bold;background:none;";
 
 				vect.appendChild(prev);
 				vect.appendChild(input);
@@ -580,7 +506,7 @@
 				row.style.cssText = "margin:10px 15px;height:40px;";
 				
 				var vect = document.createElement("div");
-				vect.style.cssText = "width:150px;height:40px;float:right;";
+				vect.style.cssText = "width:170px;height:40px;float:right;";
 
 				var prev = document.createElement("li");
 				prev.innerHTML = "&#9668;";
@@ -596,8 +522,8 @@
 				input.id = "input-vector-y";
 				input.setAttribute("placeholder", "y" );
 				input.classList.add("form-control","text-center");
-				input.style.cssText = "color:#fff;border:none;display:inline;width:60px;margin:0px 5px;"
-					+ "text-align:center;font-size:x-large;font-weigth:bold;background:none;";
+				input.style.cssText = "color:#000;border:none;display:inline;width:80px;"
+				+ "margin:0px 5px;text-align:center;font-size:large;font-weigth:bold;background:none;";
 
 				vect.appendChild(prev);
 				vect.appendChild(input);
@@ -615,7 +541,7 @@
 				row.style.cssText = "margin:10px 15px;height:40px;";
 				
 				var vect = document.createElement("div");
-				vect.style.cssText = "width:150px;height:40px;float:right;";
+				vect.style.cssText = "width:170px;height:40px;float:right;";
 
 				var prev = document.createElement("li");
 				prev.innerHTML = "&#9668;";
@@ -631,8 +557,8 @@
 				input.id = "input-vector-z";
 				input.setAttribute("placeholder", "z" );
 				input.classList.add("form-control","text-center");
-				input.style.cssText = "color:#fff;border:none;display:inline;width:60px;margin:0px 5px;"
-					+ "text-align:center;font-size:x-large;font-weigth:bold;background:none;";
+				input.style.cssText = "color:#000;border:none;display:inline;width:80px;"
+				+ "margin:0px 5px;text-align:center;font-size:large;font-weigth:bold;background:none;";
 
 				vect.appendChild(prev);
 				vect.appendChild(input);
@@ -642,21 +568,40 @@
 
 			})();
 
+			(function(){
 
+				var tab = TabUI.Editor.tab;
+				var row = document.createElement("h3");
+				row.textContent = "vector w:";
+				row.style.cssText = "margin:10px 15px;height:40px;";
+				
+				var vect = document.createElement("div");
+				vect.style.cssText = "width:170px;height:40px;float:right;";
 
+				var prev = document.createElement("li");
+				prev.innerHTML = "&#9668;";
+				prev.style.display = "inline";
+				prev.classList.add("btn","btn-primary","get-prev-btn","pull-left");
 
+				var next = document.createElement("li");
+				next.innerHTML = "&#9658;";
+				next.style.display = "inline";
+				next.classList.add("btn","btn-primary","get-next-btn","pull-right");
 
+				var input = document.createElement("input");
+				input.id = "input-vector-w";
+				input.setAttribute("placeholder", "z" );
+				input.classList.add("form-control","text-center");
+				input.style.cssText = "color:#000;border:none;display:inline;width:80px;"
+				+ "margin:0px 5px;text-align:center;font-size:large;font-weigth:bold;background:none;";
 
+				vect.appendChild(prev);
+				vect.appendChild(input);
+				vect.appendChild(next);
+				row.appendChild(vect);
+				tab.appendChild( row );
 
-
-
-
-
-
-
-
-
-
+			})();
 
 			(function(){
 
@@ -668,7 +613,7 @@
 				row.style.cssText = "height:40px;"
 
 				var select = document.createElement("select");
-				select.id = "geometry-droplist";
+				select.id = "editor-geometry-droplist";
 				select.style.cssText = "width:170px;color:#000;float:right;"
 					+ "border:1px solid;border-radius:4px;padding:2px 4px 4px 4px;"
 					+ "font-size:20px;margin-left:10px;margin-right:15px;";
@@ -681,32 +626,13 @@
 
 				(function(){
 
-					var geometries = [
-						"BoxGeometry",
-						"CircleGeometry",
-						"ConeGeometry",
-						"CylinderGeometry",
-						"DodecahedronGeometry",
-						"EdgesGeometry",
-						"ExtrudeGeometry",
-						"IcosahedronGeometry",
-						"LatheGeometry",
-						"OctahedronGeometry",
-						"ParametricGeometry",
-						"PlaneGeometry",
-						"PolyhedronGeometry",
-						"RingGeometry",
-						"ShapeGeometry",
-						"SphereGeometry",
-						"TetrahedronGeometry",
-						"TextGeometry",
-						"TorusGeometry",
-						"TorusKnotGeometry",
-						"TubeGeometry",
-						"WireframeGeometry",
-					];
+					var geometries = "BoxGeometry,CircleGeometry,ConeGeometry,CylinderGeometry,"
+					+"DodecahedronGeometry,EdgesGeometry,ExtrudeGeometry,IcosahedronGeometry,LatheGeometry,"
+					+"OctahedronGeometry,ParametricGeometry,PlaneGeometry,PolyhedronGeometry,RingGeometry,"
+					+"ShapeGeometry,SphereGeometry,TetrahedronGeometry,TextGeometry,TorusGeometry,TorusKnotGeometry,"
+					+"TubeGeometry,WireframeGeometry";
 
-					geometries.forEach(function( name ){
+					geometries.split(",").forEach(function( name ){
 						var option = document.createElement("option");
 						option.text = name;
 						option.value = name;
@@ -717,6 +643,61 @@
 
 				select.value = "BoxGeometry";
 				row.appendChild( select );
+				tab.appendChild( row );
+
+			})();
+
+			(function(){
+
+			//	New plane geometry button.
+			//	Creates a mesh plane 10x10.
+			//	and switch to EditMode.
+
+				var k = 1;
+				var tab = TabUI.Editor.tab;
+				var row = document.createElement("h3");
+				row.style.cssText = "height:40px;margin-bottom:20px;"
+
+				var button = document.createElement("div");
+				button.id = "new-plane-geometry";
+				button.textContent = "Create Plane Geometry";
+				button.style.cssText = "width:295px;float:right;height:40px;font-size:large;margin-right:15px;";
+				button.classList.add( "form-control", "btn", "btn-primary", "btn-white-outline", "gradient-btn" );
+
+				button.addEventListener( "click", function(){
+
+					var select = document.getElementById("entities-droplist");
+					var material = new THREE.MeshStandardMaterial({side:2});
+
+				//	Create plane.
+					var w = 10, h = 10, d = 10;
+					var x = 0, y = h/2, z =  0;
+					var plane = new THREE.PlaneGeometry(w,h,d);
+					plane.translate(0, h/2, 0);
+					var mesh = new THREE.Mesh(plane, material);
+					mesh.name = "plane "+ k++;
+					mesh.position.set(x,0,z);
+					scene.add( mesh );
+
+				//	Create entity.
+					entities.push({id:mesh.id})
+
+				//	Create option.
+					var name = mesh.name;
+					var uuid = mesh.uuid;
+					var option = document.createElement("option");
+					var text = ""+mesh.id+"."+mesh.type+":"+mesh.name;
+					option.text = text;
+					option.value = mesh.id;
+					select.appendChild( option );
+
+				//	Set new value.
+					select.value = ""+mesh.id;
+					select.dispatchEvent(new Event("change")); // important!
+
+				});
+
+				row.appendChild( button );
 				tab.appendChild( row );
 
 			})();
@@ -798,6 +779,7 @@
 
 			})();
 
+
 			(function(){
 
 			//	Exit edit mode button.
@@ -827,7 +809,248 @@
 
 		<script>
 
-		//	Editor system.
+		//	Editor.
+
+		//	Create a Object3D entity 
+		//	to hold editor-tab values.
+		//	editor will must not added in scene.
+
+			const editor = new THREE.Object3D();
+			editor.name = "Editor";
+			entities.push({id: editor.id}); // do not push in entities?
+
+			editor.reset = function(){
+
+				editor.copy( new THREE.Object3D() );
+				debugMode && console.log( "editor reset:", editor );
+
+			};
+			
+			editor.update = function( value ){
+
+				var id = parseInt( value );
+
+				if ( id == NaN ) return;
+				if ( id == scene.id ) return; // important!
+				if ( id == camera.id ) return; // important!
+				if ( id == editor.id ) return; // important!
+				if ( id == cameraLight.id ) return; // important!
+				if ( id == localPlayer.id ) return; // important!
+				if ( id === cameraLight.shadow.camera.id ) return;
+
+				var object = scene.getObjectById(id);
+
+				if ( !object ) return;
+				if ( object === scene ) return;
+				if ( object === camera ) return;
+				if ( object === editor ) return;
+				if ( object === cameraLight ) return;
+				if ( object === localPlayer ) return;
+				if ( object.name == "shadow helper") return;
+				if ( object.name == "shadow camera helper") return;
+				if ( object === cameraLight.shadow.camera ) return;
+
+				object && object.isObject3D && editor.copy( object );
+				debugMode && console.log( "editor update:", editor );
+			};
+
+		//	Editor watchers.
+
+			(function(){
+
+				const RAD2DEG = THREE.Math.RAD2DEG;
+				const DEG2RAD = THREE.Math.DEG2RAD;
+
+				const vect_x_input = document.getElementById("input-vector-x");
+				const vect_y_input = document.getElementById("input-vector-y");
+				const vect_z_input = document.getElementById("input-vector-z");
+				const vect_w_input = document.getElementById("input-vector-w");
+
+				const entity_droplist = document.getElementById("entities-droplist");
+				const vector_droplist = document.getElementById("vector-mode-droplist");
+				const geometry_droplist = document.getElementById("editor-geometry-droplist");
+
+				const exit_edit_button = document.getElementById("exit-edit-mode");
+				const box_geometry_button = document.getElementById("new-box-geometry");
+
+				const entitySelect = { value:entity_droplist.value };   // string.
+				const vectorSelect = { value:vector_droplist.value };   // string.
+				const geometryType = { value:geometry_droplist.value }; // string.
+
+			//	Editor Tab eventListners.
+
+				entity_droplist.addEventListener("change", function(){
+					entitySelect.value = entity_droplist.value;
+				});
+
+				vector_droplist.addEventListener("change", function(){
+					vectorSelect.value = vector_droplist.value;
+				});
+
+				geometry_droplist.addEventListener("change", function(){
+					geometryType.value = geometry_droplist.value;
+				});
+
+			//	Editor Tab watchers.
+
+				watch(entitySelect, function( prop, action, newValue, oldValue ){
+					debugMode && console.log( "entity droplist:", prop, action, newValue  );
+
+					editor.reset(); // important!
+
+				//	Update old octree (first) important!
+					if ( oldValue != "" ) updateOctree( oldValue );
+
+				//	Exit edit mode.
+					if ( newValue == "" ) exitFromEditMode();
+
+				//	Switch to edit mode.
+					if ( newValue != "" ) switchToEditMode( newValue );
+
+				//	Update vectors direct from editor.
+					var vectmode = vectorSelect.value;
+					vect_x_input.value = parseFloat( editor[vectmode].x ).toFixed(2);
+					vect_y_input.value = parseFloat( editor[vectmode].y ).toFixed(2);
+					vect_z_input.value = parseFloat( editor[vectmode].z ).toFixed(2);
+					vect_w_input.value = parseFloat( editor[vectmode].w ).toFixed(2);
+				});
+
+				watch(vectorSelect, function( prop, action, newValue, oldValue ){
+					debugMode && console.log( "vector droplist:", prop, action, newValue );
+				//	Update vectors direct from editor.
+					vect_x_input.value = parseFloat( editor[newValue].x ).toFixed(2);
+					vect_y_input.value = parseFloat( editor[newValue].y ).toFixed(2);
+					vect_z_input.value = parseFloat( editor[newValue].z ).toFixed(2);
+					vect_w_input.value = parseFloat( editor[newValue].w ).toFixed(2);
+				});
+
+			//	Editor Object3D watchers.
+
+				watch( editor, "type", function(prop, action, newValue, oldValue){
+					debugMode && console.log( "type:", prop, action, newValue );
+				});
+
+				watch( editor, "visible", function(prop, action, newValue, oldValue){
+					debugMode && console.log( "visible:", prop, action, newValue );
+				});
+
+				watch( editor.position, function(prop, action, newValue, oldValue){
+					debugMode && console.log( "position:", prop, action, newValue );
+					if ( newValue === undefined ) return;
+					if ( vectorSelect.value !== "position" ) return;
+					if ( prop === "x" ) vect_x_input.value = newValue.toFixed(2);
+					if ( prop === "y" ) vect_y_input.value = newValue.toFixed(2);
+					if ( prop === "z" ) vect_z_input.value = newValue.toFixed(2);
+				});
+
+				watch( editor.rotation, function(prop, action, newValue, oldValue){
+					debugMode && console.log( "rotation:", prop, action, newValue );
+					if ( newValue === undefined ) return;
+					if ( vectorSelect.value !== "rotation" ) return;
+					if ( prop === "_x" ) vect_x_input.value = (RAD2DEG*newValue).toFixed(2);
+					if ( prop === "_y" ) vect_y_input.value = (RAD2DEG*newValue).toFixed(2);
+					if ( prop === "_z" ) vect_z_input.value = (RAD2DEG*newValue).toFixed(2);
+				});
+
+				watch( editor.scale, function(prop, action, newValue, oldValue){
+					debugMode && console.log( "scale:", prop, action, newValue );
+					if ( newValue === undefined ) return;
+					if ( vectorSelect.value !== "scale" ) return;
+					if ( prop === "x" ) vect_x_input.value = newValue.toFixed(2);
+					if ( prop === "y" ) vect_y_input.value = newValue.toFixed(2);
+					if ( prop === "z" ) vect_z_input.value = newValue.toFixed(2);
+				});
+
+				watch( editor.quaternion, function(prop, action, newValue, oldValue){
+					debugMode && console.log( "quaternion:", prop, action, newValue );
+					if ( newValue === undefined ) return;
+					if ( vectorSelect.value !== "quaternion" ) return;
+					if ( prop === "_x" ) vect_x_input.value = newValue.toFixed(2);
+					if ( prop === "_y" ) vect_y_input.value = newValue.toFixed(2);
+					if ( prop === "_z" ) vect_z_input.value = newValue.toFixed(2);
+					if ( prop === "_w" ) vect_w_input.value = newValue.toFixed(2);
+
+				});
+				
+				function updateOctree( value ){
+					var id = parseInt( value );
+					if ( id === NaN ) return;
+					var object = scene.getObjectById( id );
+					if ( !object ) return;
+					if ( !object.isMesh ) return;
+					if ( !object.geometry ) return;
+					var uuid = object.geometry.uuid;
+					octree.removeThreeMesh( uuid );
+					octree.importThreeMesh( object );
+				}
+
+				function switchToEditMode( value ){
+
+					var id = parseInt( value );
+					if ( id === NaN ) return exitFromEditMode();
+					if ( id === scene.id ) return exitFromEditMode();
+					if ( id === camera.id ) return exitFromEditMode();
+					if ( id === editor.id ) return exitFromEditMode();
+					if ( id === cameraLight.id ) return exitFromEditMode();
+					if ( id === localPlayer.id ) return exitFromEditMode();
+					if ( id === cameraLight.shadow.camera.id ) exitFromEditMode();
+
+					var object = scene.getObjectById( id );
+					if ( !object ) return exitFromEditMode();
+					if ( object === scene ) return exitFromEditMode();
+					if ( object === camera ) return exitFromEditMode();
+					if ( object === editor ) return exitFromEditMode();
+					if ( object === cameraLight ) return exitFromEditMode();
+					if ( object === localPlayer ) return exitFromEditMode();
+					if ( object === cameraLight.shadow.camera ) exitFromEditMode();
+
+				//	Take camera controls.
+					if ( object.geometry && object.geometry.boundingSphere ) {
+						var offset = object.geometry.boundingSphere.center;
+						cameraControls.trackObject = object;
+						cameraControls.offset.copy( offset );
+						cameraControls.offset.y *= 0.5;
+					} else takeCameraControls( object );
+
+				//	Update editor object.
+					editor.update( id );
+				//	Disable key input controls.
+					keyInputControls.isDisabled = true;
+
+				}
+
+				function exitFromEditMode(){
+					takeCameraControls( localPlayer );
+					keyInputControls.isDisabled = false;
+					entitySelect.value = entity_droplist.value = "";
+					return void(0);
+				}
+
+			})();
+
+		//	function editorUpdate( value ){
+		//		var id = parseInt( value );
+		//		var object = scene.getObjectById(id);
+		//		if ( !object ) return;
+		//		if ( object === camera ) return;
+		//		if ( object === cameraLight ) return;
+		//		if ( object.name == "shadow helper") return;
+		//		if ( object === cameraLight.shadow.camera ) return;
+		//		if ( object.name == "shadow camera helper") return;
+		//		editor.type = object.type;
+		//		editor.visible = object.visible;
+		//		if ( object.scale ) editor.scale.copy( object.scale );
+		//		if ( object.position ) editor.position.copy( object.position );
+		//		if ( object.rotation ) editor.rotation.copy( object.rotation );
+		//		if ( object.quaternion ) editor.quaternion.copy( object.quaternion );
+		//		debugMode && console.log( "editor:", editor );
+		//	}
+
+		</script>
+
+		<script>
+
+		//	Editor systems.
 
 			const axisX = new THREE.Vector3(1,0,0);
 			const axisY = new THREE.Vector3(0,1,0);
@@ -878,6 +1101,10 @@
 				for (var i = 0; i < entities.length; i++){
 
 					var entity = entities[i];
+					if ( entity.id === scene.id ) continue; // important!
+					if ( entity.id === camera.id ) continue; // important!
+					if ( entity.id === editor.id ) continue; // important!
+					if ( entity.id === localPlayer.id ) continue; // important!
 
 					EditorScalingSystem(dt, entity);
 					EditorRotationSystem(dt, entity);
@@ -927,6 +1154,9 @@
 				//	Reset rotation.
 					keyCodes[R] && object.rotation.set(0,0,0);
 					keyCodes[F] && object.setRotationFromQuaternion(camera.quaternion);
+
+				//	Update editor object.
+					object && object.rotation && editor.rotation.copy( object.rotation );
 
 				} catch(err){
 					debugMode && console.error( "EditorRotationError:", err );
@@ -1011,6 +1241,9 @@
 
 					})();
 
+				//	Update editor object.
+					object && object.position && editor.position.copy( object.position );
+
 				} catch(err){
 					debugMode && console.error( "EditorTranslationError:", err );
 				};
@@ -1054,8 +1287,11 @@
 
 					//	TODO.
 
+				//	Update editor object.
+					object && object.scale && editor.scale.copy( object.scale );
+
 				} catch(err){
-					debugMode && console.error( "EditorScalarError:", err );
+					debugMode && console.error( "EditorScalingError:", err );
 				};
 
 			}
