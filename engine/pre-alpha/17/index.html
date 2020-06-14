@@ -126,10 +126,11 @@
 				var controlTab = TabUI.add( "Controls", "control-tab" );
 				var playersTab = TabUI.add( "Players", "players-tab" );
 				var textureTab = TabUI.add( "Texture", "texture-tab" );
+				var geoemtryTab = TabUI.add( "Geometry", "geometry-tab" );
 				var materialTab = TabUI.add( "Material", "material-tab" );
 				var animationTab = TabUI.add( "Animations", "animation-tab" );
 
-				TabUI.append("Editor", "Material", "Texture", "Controls", "Camera", "Players", "Animations", "Levels", "Debug" );
+				TabUI.append("Editor", "Geometry", "Material", "Texture", "Controls", "Camera", "Players", "Animations", "Levels", "Debug" );
 				TabUI.Material.role.classList.add("active");
 				TabUI.Material.tab.classList.add("in","active");
 
@@ -308,12 +309,12 @@
 		//	TabUI.Editor.role.classList.add("active");
 		//	TabUI.Editor.tab.classList.add("in","active");
 
-			const material_droplist = (function(){
+			const material_droplist = (function( tab ){
 
 			//	Materials droplist.
 			//	When option is selected, switches to EditMode.
+			//	var tab = TabUI.Material.tab;
 
-				var tab = TabUI.Material.tab;
 				var row = document.createElement("h3");
 				row.textContent = "Entities:";
 				row.style.cssText = "height:30px;"
@@ -335,14 +336,43 @@
 
 				return select;
 
-			})();
+			})( TabUI.Material.tab );
 
-			(function(){
+			(function( tab ){
+
+			//	Material map droplist.
+			//	var tab = TabUI.Material.tab;
+
+				var row = document.createElement("h3");
+				row.textContent = "texture:";
+				row.style.cssText = "height:30px;"
+
+				var select = document.createElement("select");
+				select.id = "material-map-droplist";
+				select.style.cssText = "width:190px;color:#000;float:right;"
+					+ "border:1px solid;border-radius:4px;padding:2px 4px 4px 4px;"
+					+ "font-size:20px;margin-left:10px;margin-right:15px;";
+
+				var keys = "map,bumpMap,emissiveMap,metalnessMap,roughnessMap,"
+				  + "displacementMap,alphaMap,normalMap,lightMap,aoMap,envMap";
+
+				keys.split(",").forEach(function( name ){
+					var option = document.createElement("option");
+					option.text = name;
+					option.value = name;
+					select.appendChild( option );
+				});
+
+				row.appendChild( select );
+				tab.appendChild( row );
+
+			})( TabUI.Material.tab );
+
+			(function( tab ){
 
 			//	Vector mode droplist.
-			//	When option is selected, switches to EditMode.
+			//	var tab = TabUI.Material.tab;
 
-				var tab = TabUI.Material.tab;
 				var row = document.createElement("h3");
 				row.textContent = "select:";
 				row.style.cssText = "height:40px;"
@@ -353,8 +383,8 @@
 					+ "border:1px solid;border-radius:4px;padding:2px 4px 4px 4px;"
 					+ "font-size:20px;margin-left:10px;margin-right:15px;";
 
-				var modes = "";
-				modes.split(",").forEach(function( name ){
+				var keys = "";
+				keys.split(",").forEach(function( name ){
 					var option = document.createElement("option");
 					option.text = name;
 					option.value = name;
@@ -364,14 +394,58 @@
 				row.appendChild( select );
 				tab.appendChild( row );
 
-			})();
+			})( TabUI.Material.tab );
 
+			(function( tab ){
 
-			(function(){
+			//	Undo/Redo button.
+			//	var tab = TabUI.Material.tab;
+
+				var row = document.createElement("h3");
+				row.style.cssText = "height:40px;margin-bottom:20px;"
+
+				var redo = document.createElement("div");
+				redo.id = "material-redo-button";
+				redo.textContent = "Redo";
+				redo.style.cssText = "width:45%;float:left;height:40px;font-size:large;margin-right:15px;";
+				redo.classList.add( "form-control", "btn", "btn-primary", "btn-white-outline", "gradient-btn" );
+
+				var undo = document.createElement("div");
+				undo.id = "material-undo-button";
+				undo.textContent = "Undo";
+				undo.style.cssText = "width:45%;float:right;height:40px;font-size:large;margin-right:15px;";
+				undo.classList.add( "form-control", "btn", "btn-primary", "btn-white-outline", "gradient-btn" );
+
+				row.appendChild( redo );
+				row.appendChild( undo );
+				tab.appendChild( row );
+
+			})( TabUI.Material.tab );
+
+			(function( tab ){
+
+			//	Exit edit mode button.
+			//	var tab = TabUI.Material.tab;
+
+				var row = document.createElement("h3");
+				row.style.cssText = "height:40px;margin-bottom:20px;"
+
+				var button = document.createElement("div");
+				button.id = "material-exit-mode";
+				button.textContent = "Exit Edit Mode";
+				button.style.cssText = "width:295px;float:right;height:40px;font-size:large;margin-right:15px;";
+				button.classList.add( "form-control", "btn", "btn-primary", "btn-white-outline", "gradient-btn" );
+
+				row.appendChild( button );
+				tab.appendChild( row );
+
+			})( TabUI.Material.tab );
+
+			(function( tab ){
 
 			//	Material Type droplist.
+			//	var tab = TabUI.Material.tab;
 
-				var tab = TabUI.Material.tab;
 				var row = document.createElement("h3");
 				row.textContent = "Material:";
 				row.style.cssText = "height:40px;margin-top:40px;"
@@ -401,13 +475,13 @@
 				row.appendChild( select );
 				tab.appendChild( row );
 
-			})();
+			})( TabUI.Material.tab );
 
-			(function(){
+			(function( tab ){
 
 			//	Create material entity button.
+			//	var tab = TabUI.Material.tab;
 
-				var tab = TabUI.Material.tab;
 				var row = document.createElement("h3");
 				row.style.cssText = "height:40px;margin-bottom:20px;"
 
@@ -420,13 +494,32 @@
 				row.appendChild( button );
 				tab.appendChild( row );
 
-			})();
+			})( TabUI.Material.tab );
 
-			(function(){
+			(function( tab ){
+
+			//	Clone material button.
+			//	var tab = TabUI.Material.tab;
+
+				var row = document.createElement("h3");
+				row.style.cssText = "height:40px;margin-bottom:20px;"
+
+				var button = document.createElement("div");
+				button.id = "clone-material-button";
+				button.textContent = "Clone Geometry Entity";
+				button.style.cssText = "width:295px;float:right;height:40px;font-size:large;margin-right:15px;";
+				button.classList.add( "form-control", "btn", "btn-primary", "btn-white-outline", "gradient-btn" );
+
+				row.appendChild( button );
+				tab.appendChild( row );
+
+			})( TabUI.Material.tab );
+
+			(function( tab ){
 
 			//	Remove material entity button.
+			//	var tab = TabUI.Material.tab;
 
-				var tab = TabUI.Material.tab;
 				var row = document.createElement("h3");
 				row.style.cssText = "height:40px;margin-bottom:20px;"
 
@@ -439,13 +532,13 @@
 				row.appendChild( button );
 				tab.appendChild( row );
 
-			})();
+			})( TabUI.Material.tab );
 
 		</script>
 
 		<script>
 
-		//	MaterialEditor.js
+		//	Material Editor.
 
 		//	Create a Material to hold editor values.
 			const materialEditor = (function( editor ){
@@ -456,34 +549,280 @@
 
 				const entity_droplist = document.getElementById("material-entities-droplist");
 				const vector_droplist = document.getElementById("material-vector-droplist");
-				const mltype_droplist = document.getElementById("material-type-droplist");
+				const texture_droplist = document.getElementById("material-map-droplist");
+				const material_droplist = document.getElementById("material-type-droplist");
 
+				const redo_button = document.getElementById("material-redo-button");
+				const undo_button = document.getElementById("material-undo-button");
+				const exit_edit_button = document.getElementById("material-exit-mode");
 				const create_material_button = document.getElementById("create-material-button");
+				const clone_material_button = document.getElementById("clone-material-button");
 				const remove_material_button = document.getElementById("remove-material-button");
 
 				const entitySelect = { value:entity_droplist.value };   // string.
 				const vectorSelect = { value:vector_droplist.value };   // string.
-				const materialType = { value:mltype_droplist.value }; // string.
+				const textureSelect = { value:texture_droplist.value }; // string.
+				const materialType = { value:material_droplist.value }; // string.
 
-			//	helpers.
+			//	editor helpers.
 
-				function getMaterialByEntityId( id ){
+				function resetEntitySelectValue(){
+					entitySelect.value = entity_droplist.value = "";
+				}
+
+				function resetVectorSelectValue(){
+					vectorSelect.value = vector_droplist.value = "";
+				}
+
+				function resetTextureSelectValue(){
+					textureSelect.value = texture_droplist.value = "";
+				}
+
+				function updateEntitySelectValue(){
+					entitySelect.value = entity_droplist.value;
+				}
+
+				function updateVectorSelectValue(){
+					vectorSelect.value = vector_droplist.value;
+				}
+
+				function updateTextureSelectValue(){
+					textureSelect.value = texture_droplist.value;
+				}
+				
+				function updateMaterialTypeValue(){
+					materialType.value = material_droplist.value;
+				}
+
+				function getMaterialByEntityId( value ){
+					var id = parseInt( value );
 					return material_entities.find( function( material ){
 						return material.id === id;
 					});
 				}
 
-				function cloneSceneMaterials(){
-				//	Returns an object with all in-scene materials
-				//	keeping material.uuid but new material.id(s).
-					var meta = { 
-						geometries:{}, materials:{}, 
-						textures:{}, images:{}, shapes:{} 
-					}; 
-					scene.toJSON( meta ); // important!
-					var loader = new THREE.ObjectLoader();
-					return loader.parseMaterials( meta.materials );
+				function exitFromEditMode(){
+					editor.reset(); // important!
+					resetEntitySelectValue();
+					return;
 				}
+
+				function switchToEditMode( value ){
+					if ( !editor.update( value ) ) 
+						exitFromEditMode();
+				}
+
+				function addToUndo(){
+					redo.length = 0; // important!
+					var json = editor.toJSON();
+					json && undo.unshift( json );
+				//	debugMode && console.log( "addToUndo!" );
+				}
+
+				function addToRedo(){
+					var json = editor.toJSON();
+					json && redo.unshift( json );
+				//	debugMode && console.log( "addToRedo!" );
+				}
+
+			//	IMPORTANT !!! IMPORTANT !!! IMPORTANT !!! IMPORTANT !!!
+			//	Overwrites editor.copy (THREE.Material.prototype.copy).
+
+				editor.copy = function( source ){
+
+				//	THREE Material.
+
+					(function( editor ){
+
+						var keys = "";
+
+						keys += "name,type,uuid,side,opacity,alphaTest,transparent,premultipliedAlpha,";
+						keys += "fog,lights,visible,overdraw,dithering,precision,colorWrite,flatShading,vertexColors,";
+						keys += "blending,blendSrc,blendDst,blendEquation,blendSrcAlpha,blendDstAlpha,blendEquationAlpha,";
+						keys += "depthFunc,depthTest,depthWrite,shadowSide,clipShadows,clipIntersection,";
+						keys += "polygonOffset,polygonOffsetUnits,polygonOffsetFactor,";
+
+						keys.split(",").forEach(function( key ){
+							editor[ key ] = source[ key ];
+						});
+
+					})( this );
+
+					(function( editor ){
+
+						editor.userData = JSON.parse( JSON.stringify( source.userData ) );
+
+						var srcPlanes = source.clippingPlanes,
+							dstPlanes = null;
+
+						if ( srcPlanes !== null ) {
+
+							var n = srcPlanes.length;
+							dstPlanes = new Array( n );
+
+							for ( var i = 0; i !== n; ++ i )
+								dstPlanes[ i ] = srcPlanes[ i ].clone();
+
+						}
+
+						editor.clippingPlanes = dstPlanes;
+
+					})( this );
+
+				//	THREE Mesh Material.
+
+					(function( editor ){
+
+						var keys = "color,emissive,specular,normalScale,";
+
+						keys.split(",").forEach(function( key ){
+
+							if ( source[ key ] === undefined ) delete editor[ key ];
+
+							else if ( source[ key ] && editor[ key ] === undefined ) {
+								switch ( key ){
+									case "normalScale":
+										editor[ key ] = new THREE.Vector2();
+									break;
+									default:
+										editor[ key ] = new THREE.Color();
+									break;
+								} // end switch.
+							} // end if else.
+
+						//
+
+							if ( source[ key ] && editor[ key ] ) {
+								try {
+									editor[ key ].copy( source[ key ] ); 
+								} catch(err) {
+									switch ( key ){
+										case "color":
+											editor[ key ].setRGB(1,1,1);
+										break;
+										case "emissive":
+										case "specular":
+											editor[ key ].setRGB(0,0,0);
+										break;
+										case "normalScale":
+											editor[ key ].set(1,1);
+										break;
+									} // end switch(key).
+								} // end catch(err).
+							} // end if.
+
+						}); // end forEach.
+
+					})( this );
+
+				//	THREE Mesh/Line/Point/Sprite Material.
+
+					(function( editor ){
+
+						var keys = "";
+
+						keys += "map,aoMap,envMap,bumpMap,alphaMap,lightMap,normalMap,";
+						keys += "emissiveMap,metalnessMap,roughnessMap,displacementMap,";
+						keys += "metalness,roughness,bumpScale,reflectivity,normalMapType,";
+						keys += "refractionRatio,displacementBias,displacementScale,";
+						keys += "aoMapIntensity,envMapIntensity,emissiveIntensity,lightMapIntensity,";
+						keys += "wireframe,wireframeLinecap,wireframeLinejoin,wireframeLinewidth,";
+						keys += "skinning,morphTargets,morphNormals,combine,shininess,specularMap,";
+						keys += "gradientMap,depthPacking,scale,gapSize,linecap,linejoin,linewidth,";
+						keys += "dashSize,size,rotation,sizeAttenuation";
+
+						keys.split(",").forEach(function( key ){
+							if ( source[ key ] === undefined ) 
+								delete editor[key];
+							else 
+								editor[ key ] = source[ key ];
+						});
+
+					})( this );
+
+				};
+
+				editor.reset = function(){
+
+					editor.copy( new THREE.Material() ); // overwrites material.copy();
+
+				//	editor.name = "materialEditor";
+
+					undo.length = 0; redo.length = 0; // clear undo/redo.
+					debugMode && console.log( "materialEditor.reset:", editor );
+				};
+
+				editor.update = function( value ){
+
+				//	Reset editor.
+					editor.reset();
+
+				//	Get new material.
+					var material = getMaterialByEntityId( value ); 
+
+					if ( !material ) return false; // important!
+
+				//	Copy material.
+					material && editor.copy( material ); // overwrites material.copy();
+
+				//	keep initial state.
+					material && addToUndo();
+				//	debugMode && console.log( "editor material updated:", object );
+
+					return true; // important!
+				};
+
+			//	Editor undo/redo.
+
+				(function(){
+
+					var interval;
+
+					editor.undo = function(){ 
+
+						if ( !undo.length ) return;
+
+					//	Get undo json.
+						var json = undo.shift();
+
+						if ( !json ) return;
+
+					//	Move json to redo.
+						redo.unshift( json );
+
+						clearTimeout( interval );
+						interval = setTimeout( function(){
+
+						//	Copy state (undo).
+							var loader = new THREE.MaterialLoader();
+							editor.copy( loader.parse( json ) );
+
+						}, 250);
+					};
+
+					editor.redo = function(){
+
+						if ( !redo.length ) return;
+
+					//	Get redo json.
+						var json = redo.shift();
+
+						if ( !json ) return;
+
+					//	Move json to undo.
+						undo.unshift( json );
+
+						clearTimeout( interval );
+						interval = setTimeout( function(){
+
+						//	Copy state (redo).
+							var loader = new THREE.MaterialLoader();
+							editor.copy( loader.parse( json ) );
+
+						}, 250);
+					};
+
+				})();
 
 			//	Droplists.
 
@@ -491,17 +830,20 @@
 
 					entity_droplist.addEventListener("change", onChangeSelectValue );
 					vector_droplist.addEventListener("change", onChangeSelectValue );
-					mltype_droplist.addEventListener("change", onChangeSelectValue );
+					texture_droplist.addEventListener("change", onChangeSelectValue );
+					material_droplist.addEventListener("change", onChangeSelectValue );
 
 					function onChangeSelectValue(){
 
 						entity_droplist.blur();
 						vector_droplist.blur();
-						mltype_droplist.blur();
+						texture_droplist.blur();
+						material_droplist.blur();
 
 						entitySelect.value = entity_droplist.value; // updateEntitySelectValue();
 						vectorSelect.value = vector_droplist.value; // updateVectorSelectValue();
-						materialType.value = mltype_droplist.value; // updateMaterialTypeValue();
+						materialType.value = material_droplist.value; // updateMaterialTypeValue();
+						textureSelect.value = texture_droplist.value; // updateTextureSelectValue()
 
 					}
 
@@ -556,12 +898,41 @@
 						}, 250);
 					});
 
+					clone_material_button.addEventListener( "click", function(){
+						clearTimeout( interval );
+						interval = setTimeout(function(){
+
+							var id = parseInt( entitySelect.value );
+							if ( id === NaN || id === undefined ) return;
+
+						//	Get source.
+							var source = getMaterialByEntityId( id );
+							if ( !(source && source.isMaterial) ) return;
+
+						//	Clone source.
+							if ( source && source.isMaterial ) {
+							//	clone.
+								var material = material.clone();
+							//	rename.
+								material.name = source.name.replace(/:clone/g,"") + ":clone"; // TODO: better renameing.
+							//	add entity.
+								material_entities.add( material );
+							//	update entity select value (switch editor target).
+								entitySelect.value = entity_droplist.value = mesh.id.toString();
+							//	entity_droplist.dispatchEvent(new Event("change")); // important!
+							}
+
+						}, 250);
+					});
+
 					remove_material_button.addEventListener( "click", function(){
 						clearTimeout( interval );
 						interval = setTimeout(function(){
 
 							var id = parseInt( entitySelect.value );
 							if ( id === NaN || id === undefined ) return;
+
+						//	Remove material.
 							material_entities.remove( id );
 
 						}, 250);
@@ -569,14 +940,273 @@
 
 				})();
 
+			//	Material Tab watchers.
+
+				(function(){
+
+					watch(entitySelect, function( prop, action, newValue, oldValue ){
+						debugMode && console.log( "entitySelect watch:", 
+						prop, action, "newValue:", newValue, "oldValue:", oldValue  );
+
+						switchToEditMode( newValue ); // important!
+
+					//	Display vectors direct from editor.
+					//	updateVectorSelectValue();
+					//	displayVectorValues( vectorSelect.value );
+
+					});
+
+					watch(vectorSelect, function( prop, action, newValue, oldValue ){
+					//	debugMode && console.log( "vectorSelect watch:", prop, action, newValue );
+
+					//	Update vectors direct from editor.
+					//	displayVectorValues( vectorSelect.value );
+
+					});
+
+					watch(textureSelect, function( prop, action, newValue, oldValue ){
+					//	debugMode && console.log( "vectorSelect watch:", prop, action, newValue );
+
+					//	Update texture direct from editor.
+					//	displayVectorValues( vectorSelect.value );
+
+					});
+
+				})();
+
+				function displayVectorValues( vector ){
+
+					if ( vector === "color" ) {}
+					if ( vector === "emissive" ) {}
+					if ( vector === "specular" ) {}
+
+					if ( vector === "metalness" ) {}
+					if ( vector === "roughness" ) {}
+					if ( vector === "shininess" ) {}
+
+					if ( vector === "bumpScale" ) {}
+					if ( vector === "normalScale" ) {}
+
+					if ( vector === "side" ) {}
+					if ( vector === "opacity" ) {}
+					if ( vector === "blending" ) {}
+					if ( vector === "alphaTest" ) {}
+
+					if ( vector === "aoMapIntensity" ) {}
+					if ( vector === "displacementBias" ) {}
+					if ( vector === "displacementScale" ) {}
+					if ( vector === "emissiveIntensity" ) {}
+					if ( vector === "envMapIntensity" ) {}
+					if ( vector === "lightMapIntensity" ) {}
+
+					if ( vector === "polygonOffsetFactor" ) {}
+					if ( vector === "polygonOffsetUnits" ) {}
+
+					if ( vector === "refractionRatio" ) {}
+					if ( vector === "wireframeLinewidth" ) {}
+
+				}
 
 
+				function cloneSceneMaterials(){
+				//	Returns an object with all in-scene materials
+				//	keeping material.uuid but new material.id(s).
+					var meta = { 
+						geometries:{}, materials:{}, 
+						textures:{}, images:{}, shapes:{} 
+					}; 
+					scene.toJSON( meta ); // important!
+					var loader = new THREE.ObjectLoader();
+					return loader.parseMaterials( meta.materials );
+				}
 
-
+			//	Init editor.
+				editor.reset();
 				return editor;
 
 			})( new THREE.Material() );
 
+		</script>
+
+		<script>
+		/*
+			//	IMPORTANT !!! IMPORTANT !!! IMPORTANT !!! IMPORTANT !!!
+			//	Overwrites THREE.Material.prototype.copy
+			//	and MeshStandardMaterial.prototype.copy.
+
+				editor.copy = function( source ){
+
+				//	Overwrite THREE.Material.copy;
+				//	THREE.Material.prototype.copy.call( editor, source );
+
+					editor.name = source.name;
+					editor.type = source.type;
+					editor.uuid = source.uuid;
+					editor.side = source.side;
+
+					editor.opacity = source.opacity;
+					editor.alphaTest = source.alphaTest;
+					editor.transparent = source.transparent;
+					editor.premultipliedAlpha = source.premultipliedAlpha;
+
+					editor.fog = source.fog;
+					editor.lights = source.lights;
+					editor.visible = source.visible;
+					editor.overdraw = source.overdraw;
+					editor.dithering = source.dithering;
+					editor.precision = source.precision;
+					editor.colorWrite = source.colorWrite;
+					editor.flatShading = source.flatShading;
+					editor.vertexColors = source.vertexColors;
+
+					editor.blending = source.blending;
+					editor.blendSrc = source.blendSrc;
+					editor.blendDst = source.blendDst;
+					editor.blendEquation = source.blendEquation;
+					editor.blendSrcAlpha = source.blendSrcAlpha;
+					editor.blendDstAlpha = source.blendDstAlpha;
+					editor.blendEquationAlpha = source.blendEquationAlpha;
+					
+					editor.depthFunc = source.depthFunc;
+					editor.depthTest = source.depthTest;
+					editor.depthWrite = source.depthWrite;
+
+					editor.shadowSide = source.shadowSide;
+					editor.clipShadows = source.clipShadows;
+					editor.clipIntersection = source.clipIntersection;
+
+					editor.polygonOffset = source.polygonOffset;
+					editor.polygonOffsetUnits = source.polygonOffsetUnits;
+					editor.polygonOffsetFactor = source.polygonOffsetFactor;
+
+					editor.userData = JSON.parse( JSON.stringify( source.userData ) );
+
+					var srcPlanes = source.clippingPlanes,
+						dstPlanes = null;
+
+					if ( srcPlanes !== null ) {
+
+						var n = srcPlanes.length;
+						dstPlanes = new Array( n );
+
+						for ( var i = 0; i !== n; ++ i )
+							dstPlanes[ i ] = srcPlanes[ i ].clone();
+
+					}
+
+					editor.clippingPlanes = dstPlanes;
+
+				//	Overwrite THREE.MeshStandardMaterial.copy;
+				//	THREE.MeshStandardMaterial.prototype.copy.call( editor, source );
+
+					editor.defines = { "STANDARD": "" };
+
+					editor.map = source.map;
+					editor.aoMap = source.aoMap;
+					editor.envMap = source.envMap;
+					editor.bumpMap = source.bumpMap;
+					editor.alphaMap = source.alphaMap;
+					editor.lightMap = source.lightMap;
+					editor.normalMap = source.normalMap;
+					editor.emissiveMap = source.emissiveMap;
+					editor.metalnessMap = source.metalnessMap;
+					editor.roughnessMap = source.roughnessMap;
+					editor.displacementMap = source.displacementMap;
+
+					editor.metalness = source.metalness;
+					editor.roughness = source.roughness;
+					editor.bumpScale = source.bumpScale;
+					editor.reflectivity = source.reflectivity;
+					editor.normalMapType = source.normalMapType;
+					editor.refractionRatio = source.refractionRatio;
+					editor.displacementBias = source.displacementBias;
+					editor.displacementScale = source.displacementScale;
+					
+					editor.aoMapIntensity = source.aoMapIntensity;
+					editor.envMapIntensity = source.envMapIntensity;
+					editor.emissiveIntensity = source.emissiveIntensity;
+					editor.lightMapIntensity = source.lightMapIntensity;
+
+					editor.wireframe = source.wireframe;
+					editor.wireframeLinecap = source.wireframeLinecap;
+					editor.wireframeLinejoin = source.wireframeLinejoin;
+					editor.wireframeLinewidth = source.wireframeLinewidth;
+
+					editor.skinning = source.skinning;
+					editor.morphTargets = source.morphTargets;
+					editor.morphNormals = source.morphNormals;
+
+				//	mesh basic,phong,lambert material.
+
+					if ( source.combine !== undefined ) 
+						editor.combine = source.combine;
+					else delete editor.combine;
+
+					if ( source.shininess !== undefined ) 
+						editor.shininess = source.shininess;
+					else delete editor.shininess;
+
+					if ( source.specularMap !== undefined ) 
+						editor.specularMap = source.specularMap;
+					else delete editor.specularMap;
+
+				//	bypass vector.copy() errors.
+
+					try { 
+						editor.normalScale && source.normalScale 
+						&& editor.normalScale.copy( source.normalScale ); 
+					} catch(err){ 
+						editor.normalScale && editor.normalScale.set(1,1); 
+					}
+
+				//	bypass color.copy() errors.
+
+					try { 
+						editor.color && source.color 
+						&& editor.color.copy( source.color ); 
+					} catch(err){ 
+						editor.color && editor.color.setRGB(1,1,1); 
+					}
+
+					try { 
+						editor.emissive && source.emissive 
+						&& editor.emissive.copy( source.emissive ); 
+					} catch(err){ 
+						editor.emissive && editor.emissive.setRGB(0,0,0); 
+					}
+
+					try { 
+						if ( editor.specular && source.specular )
+							editor.specular.copy( source.specular ); 
+						else delete editor.specular;
+					} catch(err){ 
+						editor.specular && editor.specular.setRGB(0,0,0); 
+					}
+
+				//	mesh toon,depth material.
+					if ( source.gradientMap !== undefined ) 
+						editor.gradientMap = source.gradientMap; // mesh toon material.
+					else delete editor.gradientMap;
+
+					if ( source.depthPacking !== undefined ) 
+						editor.depthPacking = source.depthPacking; // mesh depth material.
+					else delete editor.depthPacking;
+
+				//	line basic,dashed material.
+					if ( source.scale !== undefined ) editor.scale = source.scale; else delete editor.scale;
+					if ( source.gapSize !== undefined ) editor.gapSize = source.gapSize; else delete editor.gapSize;
+					if ( source.linecap !== undefined ) editor.linecap = source.linecap; else delete editor.linecap;
+					if ( source.linejoin !== undefined ) editor.linejoin = source.linejoin; else delete editor.linejoin;
+					if ( source.linewidth !== undefined ) editor.linewidth = source.linewidth; else delete editor.linewidth;
+					if ( source.dashSize !== undefined ) editor.dashSize = source.dashSize; else delete editor.dashSize;
+
+				//	sprite,point material.
+					if ( source.size !== undefined ) editor.size = source.size; else delete editor.size;
+					if ( source.rotation !== undefined ) editor.rotation = source.rotation; else delete editor.rotation;
+					if ( source.sizeAttenuation !== undefined ) editor.sizeAttenuation = source.sizeAttenuation; else delete editor.sizeAttenuation;
+
+				};
+		*/
 		</script>
 
 		<script>
