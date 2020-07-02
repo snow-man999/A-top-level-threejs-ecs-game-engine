@@ -127,11 +127,11 @@
 		<script src="/ecs/engine/core/keyInputControls.js"></script>
 		<script src="/ecs/engine/core/joystickControls.js"></script>
 		<script src="/ecs/engine/core/keyboard.js"></script>
-		<script src="/ecs/engine/editor/EditorTab.js"></script>
-		<script src="/ecs/engine/editor/MaterialTab.js"></script>
+		<!-- script src="/ecs/engine/editor/EditorTab.js"></script -->
+		<!-- script src="/ecs/engine/editor/MaterialTab.js"></script -->
+		<!-- script src="/ecs/engine/editor/TextureTab.js"></script -->
 
-		<script>
-		//	src="/ecs/engine/editor/TextureTab.js">
+		<script> // src="/ecs/engine/src/editors/texture-editor/textureTab.js">
 
 		//	Texture tab.
 
@@ -177,11 +177,9 @@
 
 			})( TabUI.Texture.tab );
 
-		</script>
+		//	Texture Viewer.
 
-		<script>
-
-			const textureViewer = (function( tab ){
+			(function( tab ){
 
 			//	Texture viewer.
 			//	var tab = TabUI.Texture.tab;
@@ -197,92 +195,104 @@
 				row.appendChild( canvas );
 				tab.appendChild( row );
 
-				return canvas; // important!
+			//	textureViewer.canvas = canvas; // important!
 
 			})( TabUI.Texture.tab );
 
-			const textureViewerScene = (function( canvas ){
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/textureViewer.js">
+
+		// textureViewer.js
+
+			const textureViewer = {
+				canvas: document.getElementById("texture-viewer"),
+			};
+
+		//	Texture Viewer scene.
+
+			(function( textureViewer ){
 
 			//	Viewer scene.
 
-				const scene = (function(){
+				textureViewer.scene = (function(){
 					var scene = new THREE.Scene();
 					scene.name = "viewer scene";
 					return scene;
 				})();
 
-				const camera = (function(){
+			//	Viewer camera.
+
+				textureViewer.camera = (function(){
 				//	var aspect = canvas.clientWidth / canvas.clientWidth;
 					var camera  = new THREE.OrthographicCamera( -128,128,128,-128, 1, 1000 );
 					camera.name = "viewer camera";
 					camera.position.y = 10;
 					camera.lookAt( 0,0,0 );
-					scene.add( camera );
+					textureViewer.scene.add( camera );
 					return camera;
 				})();
 
-				const light = (function(){
+			//	Viewer light.
+
+				textureViewer.light = (function(){
 					var light = new THREE.DirectionalLight( 0xffffff, 0.75 );
 					light.name = "viewer light";
 					camera.position.set( 0,10,0 );
-					scene.add( light );
+					textureViewer.scene.add( light );
 					return light;
 				})();
 
-				const grid = (function(){
+			//	Viewer grid.
+
+				textureViewer.grid = (function(){
 					var helper = new THREE.GridHelper( 250, 10, 0x444444, 0x444444 );
 					helper.name = "viewer grid";
 					helper.position.y = 0.01;
-					scene.add( helper );
+					textureViewer.scene.add( helper );
 					return helper;
 				})();
 
-			//  Renderer.
+			//  Viewr Renderer.
 
-				const renderer = new THREE.WebGLRenderer({
+				textureViewer.renderer = new THREE.WebGLRenderer({
 					alpha: true,  // for transparent rendering set alpha:true, important!
-					canvas: canvas,
+					canvas: textureViewer.canvas,
 					antialias: true,
 					preserveDrawingBuffer: true,
 				});
 
-				renderer.gammaInput = true;
-				renderer.gammaOutput = true;
-				renderer.shadowMap.enabled = true;
-				renderer.setClearAlpha( 0 ); // for transparent rendering set clear alpha: 0.
-				renderer.setClearColor( 0x000000, 0 ); // for transparent rendering set clear alpha: 0.
-				renderer.setPixelRatio( window.devicePixelRatio );
-				renderer.setSize( canvas.width, canvas.height );
-				renderer.domElement.style.background = "none";  // transparent rendering. important!
+				textureViewer.renderer.gammaInput = true;
+				textureViewer.renderer.gammaOutput = true;
+				textureViewer.renderer.shadowMap.enabled = true;
+				textureViewer.renderer.setClearAlpha( 0 ); // for transparent rendering set clear alpha: 0.
+				textureViewer.renderer.setClearColor( 0x000000, 0 ); // for transparent rendering set clear alpha: 0.
+				textureViewer.renderer.setPixelRatio( window.devicePixelRatio );
+				textureViewer.renderer.setSize( textureViewer.canvas.width, textureViewer.canvas.height );
+				textureViewer.renderer.domElement.style.background = "none";  // transparent rendering. important!
 
 				(function render(){
 					requestAnimationFrame( render );
-					renderer.render( scene, camera );
+					textureViewer.renderer.render( textureViewer.scene, textureViewer.camera );
 				})();
 
-				return scene;
-			})( textureViewer );
+			//	Texture Viewer material.
 
-			const textureViewerMaterial = (function( scene ){
-
-				var material = (function(){
+				textureViewer.material = (function(){
 					var mesh = new THREE.Mesh(
 						new THREE.PlaneGeometry( 252, 252, 1, 1 ).rotateX(-Math.PI/2),
 						new THREE.MeshLambertMaterial({ opacity:1, color:0x000000 })
 					);  
 					mesh.name = "texture viewer";
 					mesh.material.name = "TextureViewerMaterial";
-					material_entities.add( mesh.material );
-					scene.add( mesh );
+				//	material_entities.add( mesh.material );
+					textureViewer.scene.add( mesh );
 					return mesh.material;
 				})();
 
-				return material;
-			})( textureViewerScene );
+			//	Texture Viewer center helper.
 
-			const textureViewerCenter = (function( scene ){
-
-				var helper = (function(){
+				textureViewer.center = (function(){
 
 					var object = new THREE.Object3D(); // helper.
 					var material = new THREE.LineBasicMaterial( { color: 0xffffff } );
@@ -318,138 +328,64 @@
 						object.add( segments );
 					})();
 
-					scene.add( object );
 					return object;
 				})();
 
-			//	helper.position.y = 0.1; // important!
-				helper.position.set(-125,0.1,125); // (x,y) = (0,0) important!
-				debugMode && console.log( helper );
+				textureViewer.scene.add( textureViewer.center );
+				textureViewer.center.position.set(-125,0.1,125); // (x,y) = (0,0) important!
+				debugMode && console.log( textureViewer.center );
 
-				return helper;
-			})( textureViewerScene );
+			//	dispose.
+
+				textureViewer.dispose = function(){
+
+					(function( material ){
+					//	dispose textures.
+						material && material.map && material.map.dispose && material.map.dispose();
+						material && material.bumpMap && material.bumpMap.dispose && material.bumpMap.dispose();
+						material && material.alphaMap && material.alphaMap.dispose && material.alphaMap.dispose();
+						material && material.normalMap && material.normalMap.dispose && material.normalMap.dispose();
+						material && material.emissiveMap && material.emissiveMap.dispose && material.emissiveMap.dispose();
+						material && material.roughnessMap && material.roughnessMap.dispose && material.roughnessMap.dispose();
+						material && material.metalnessMap && material.metalnessMap.dispose && material.metalnessMap.dispose();
+						material && material.displacementMap && material.displacementMap.dispose && material.displacementMap.dispose();
+						material && material.lightMap && material.lightMap.dispose && material.lightMap.dispose();
+						material && material.envMap && material.envMap.dispose && material.envMap.dispose();
+						material && material.aoMap && material.aoMap.dispose && material.aoMap.dispose();
+					})( textureViewer.material );
+
+					(function(){
+					//	remove textures.
+						textureViewer.material.map = null;
+						textureViewer.material.bumpMap = null;
+						textureViewer.material.alphaMap = null;
+						textureViewer.material.normalMap = null;
+						textureViewer.material.emissiveMap = null;
+						textureViewer.material.roughnessMap = null;
+						textureViewer.material.metalnessMap = null;
+						textureViewer.material.displacementMap = null;
+						textureViewer.material.lightMap = null;
+						textureViewer.material.envMap = null;
+						textureViewer.material.aoMap = null;
+					})();
+
+				//	update material.
+					textureViewer.material.needsUpdate = true; // important!
+				}
+
+			//	reset.
+
+				textureViewer.reset = function(){
+					textureViewer.dispose();
+					textureViewer.material.color.setHex(0x000000);
+					textureViewer.center.position.set(-125, 0.1, 125); // reset!
+				}
+
+			})( textureViewer );
 
 		</script>
 
-		<script>
-/*
-			//	Viewer scene.
-
-				const scene = (function(){
-					var scene = new THREE.Scene();
-					scene.name = "viewer scene";
-					return scene;
-				})();
-
-				const camera = (function(){
-				//	var aspect = canvas.clientWidth / canvas.clientWidth;
-					var camera  = new THREE.OrthographicCamera( -128,128,128,-128, 1, 1000 );
-					camera.name = "viewer camera";
-					camera.position.y = 10;
-					camera.lookAt( 0,0,0 );
-					scene.add( camera );
-					return camera;
-				})();
-
-				const light = (function(){
-					var light = new THREE.DirectionalLight( 0xffffff, 0.75 );
-					light.name = "viewer light";
-					camera.position.set( 0,10,0 );
-					scene.add( light );
-					return light;
-				})();
-
-				const grid = (function(){
-					var helper = new THREE.GridHelper( 250, 10, 0x444444, 0x444444 );
-					helper.name = "viewer grid";
-					helper.position.y = 0.01;
-					scene.add( helper );
-					return helper;
-				})();
-
-				const material = (function(){
-					var mesh = new THREE.Mesh(
-						new THREE.PlaneGeometry( 252, 252, 1, 1 ).rotateX(-Math.PI/2),
-						new THREE.MeshLambertMaterial({ opacity:1, color:0xffffff })
-					);  
-					mesh.name = "texture viewer";
-					mesh.material.name = "TextureViewerMaterial";
-					material_entities.add( mesh.material );
-					scene.add( mesh );
-					return mesh.material;
-				})();
-
-				const helper = (function(){
-
-					var object = new THREE.Object3D(); // helper.
-					var material = new THREE.LineBasicMaterial( { color: 0x000000 } );
-
-				//	cycle.
-
-					(function(){
-						var cycleGeometry = new THREE.CircleGeometry(5,32).rotateX(-Math.PI/2);
-						var geometry = new THREE.EdgesGeometry( cycleGeometry );
-						var segments = new THREE.LineSegments( geometry, material );
-						object.add( segments );
-					})();
-
-				//	haircross.
-
-					(function(){
-						var geometry = new THREE.Geometry();
-						geometry.vertices.push(
-							new THREE.Vector3( -10, 0, 0 ),
-							new THREE.Vector3(  10, 0, 0 )
-						);
-						var segments = new THREE.LineSegments( geometry, material );
-						object.add( segments );
-					})();
-
-					(function(){
-						var geometry = new THREE.Geometry();
-						geometry.vertices.push(
-							new THREE.Vector3( 0, 0, -10 ),
-							new THREE.Vector3( 0, 0,  10 )
-						);
-						var segments = new THREE.LineSegments( geometry, material );
-						object.add( segments );
-					})();
-
-					scene.add( object );
-					return object;
-				})();
-
-				helper.position.y = 0.1; // important!
-				debugMode && console.log( helper );
-				textureViewerPointer = helper; // global, important!
-
-			//  Renderer.
-
-				const renderer = new THREE.WebGLRenderer({
-					alpha: true,  // for transparent rendering set alpha:true, important!
-					canvas: canvas,
-					antialias: true,
-					preserveDrawingBuffer: true,
-				});
-
-				renderer.gammaInput = true;
-				renderer.gammaOutput = true;
-				renderer.shadowMap.enabled = true;
-				renderer.setClearAlpha( 0 ); // for transparent rendering set clear alpha: 0.
-				renderer.setClearColor( 0x000000, 0 ); // for transparent rendering set clear alpha: 0.
-				renderer.setPixelRatio( window.devicePixelRatio );
-				renderer.setSize( canvas.width, canvas.height );
-				renderer.domElement.style.background = "none";  // transparent rendering. important!
-
-				(function render(){
-					requestAnimationFrame( render );
-					renderer.render( scene, camera );
-				})();
-*/
-
-		</script>
-
-		<script>
+		<script> // src="/ecs/engine/src/editors/texture-editor/undo-redo-ui.js">
 
 			(function( tab ){
 
@@ -476,6 +412,10 @@
 				tab.appendChild( row );
 
 			})( TabUI.Texture.tab );
+
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/text-input-ui.js">
 
 			(function( tab ){
 
@@ -507,6 +447,10 @@
 				tab.appendChild( row );
 
 			})( TabUI.Texture.tab );
+
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/key-droplist-ui.js">
 
 			(function( tab ){
 
@@ -547,6 +491,10 @@
 				tab.appendChild( row );
 
 			})( TabUI.Texture.tab );
+
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/value-input-ui.js">
 
 			(function( tab ){
 
@@ -597,6 +545,10 @@
 
 			})( TabUI.Texture.tab );
 
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/vector-droplist-ui.js">
+
 			(function( tab ){
 
 			//	Vector mode droplist.
@@ -637,6 +589,10 @@
 				tab.appendChild( row );
 
 			})( TabUI.Texture.tab );
+
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/vector-x-ui.js">
 
 		//	Vector controls.
 
@@ -689,6 +645,10 @@
 
 			})( TabUI.Texture.tab );
 
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/vector-y-ui.js">
+
 			(function( tab ){
 
 			//	vector y.
@@ -738,6 +698,10 @@
 
 			})( TabUI.Texture.tab );
 
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/needs-update-ui.js">
+
 			(function( tab ){
 
 			//	NeedsUpdate texture button.
@@ -759,11 +723,11 @@
 
 		</script>
 
-		<script>
+		<script> // src="/ecs/engine/src/editors/texture-editor/create-texture-ui.js">
 
 			(function( tab ){
 
-			//	Import texture button.
+			//	Create texture button.
 			//	var tab = TabUI.Texture.tab;
 
 				var row = document.createElement("h3");
@@ -785,6 +749,16 @@
 					input.files.length = 0; input.click();
 				});
 
+			//	Add a watcher.
+				watch( input, "onchange", function(property, event, value){
+					debugMode && console.log({item:"input",event:event,"files":value});
+				});
+
+			//	Call watchers.
+				input.addEventListener( "change", function(){
+					callWatchers( this, "onchange", "change", this.files );
+				});
+
 				row.appendChild( button );
 				tab.appendChild( row );
 
@@ -792,7 +766,7 @@
 
 		</script>
 
-		<script>
+		<script> // src="/ecs/engine/src/editors/texture-editor/clone-texture-ui.js">
 
 			(function( tab ){
 
@@ -815,7 +789,7 @@
 
 		</script>
 
-		<script>
+		<script> // src="/ecs/engine/src/editors/texture-editor/replace-image-ui.js">
 
 			(function( tab ){
 
@@ -841,6 +815,16 @@
 					input.files.length = 0; input.click();
 				});
 
+			//	Add a watcher.
+				watch( input, "onchange", function(property, event, value){
+					debugMode && console.log({item:"input",event:event,"files":value});
+				});
+
+			//	Call watchers.
+				input.addEventListener( "change", function(){
+					callWatchers( this, "onchange", "change", this.files );
+				});
+
 				row.appendChild( button );
 				tab.appendChild( row );
 
@@ -848,7 +832,7 @@
 
 		</script>
 
-		<script>
+		<script> // src="/ecs/engine/src/editors/texture-editor/exit-editor-ui.js">
 
 			(function( tab ){
 
@@ -871,13 +855,13 @@
 
 		</script>
 
-		<script>
+		<script> // src="/ecs/engine/src/editors/texture-editor/TextureManager.js">
 
-		//	Texture Manager Class.
+		//	Texture Entities Manager Class.
 
 		//	Texture Manager: inherits from EntityManager class.
-		//	sources: https://stackoverflow.com/questions/26700164/extending-array-with-es6-classes
-		//	https://stackoverflow.com/questions/11337849/ways-to-extend-array-object-in-javascript
+		//	sources: https://stackoverflow.com/questions/26700164/extending-array-with-es6-classes.
+		//	https://stackoverflow.com/questions/11337849/ways-to-extend-array-object-in-javascript.
 
 			function TextureManager(){
 				var array = new Array(0);
@@ -895,24 +879,20 @@
 
 				if ( old_index < 0 ) return; // important!
 				if ( old_index == new_index ) return;
-
-				(function( arr, old_index, new_index ){
-
-					if (new_index >= arr.length) {
-						var k = new_index - arr.length + 1;
-						while (k--) {
-							arr.push(undefined);
-						}
+				if (new_index >= this.length) {
+					var k = new_index - this.length + 1;
+					while (k--) {
+						this.push(undefined);
 					}
+				}
 
-					arr.splice(new_index, 0, arr.splice(old_index, 1)[0]);
-
-				})( this, old_index, new_index);
+				this.splice(new_index, 0, this.splice(old_index, 1)[0]);
 
 			};
 
 			TextureManager.prototype.add = function(){
 			//	params: {object:Texture} 
+			//	dependences: texture_droplist {HTML select element}
 
 				if ( arguments.length < 1 ) return;
 
@@ -935,24 +915,31 @@
 					this.push( textures[j] );
 				}
 
-			//	global const "texture_droplist" is defined in TextureTab.js;
-			//	var texture_droplist = document.getElementById("texture-entities-droplist");
+				try {
 
-				if ( !texture_droplist ) return;
+				//	global const "texture_droplist" is defined in TextureTab.js;
+					var selector = "select#texture-entities-droplist";
+					var texture_droplist = document.querySelector(selector);
 
-			//	Add options.
-				while ( textures.length ) (function( texture ){
-					var str =  "", dot = ".", col = ":";
-					var name = texture.name || "texture";
-					var option = document.createElement("option");
-					option.text = str+texture.id+dot+name+col+texture.id;
-					option.value = texture.id;
-					texture_droplist.appendChild( option );
-				})( textures.shift() );
+					if ( !texture_droplist ) return;
+
+				//	Add options.
+					while ( textures.length ) (function( texture ){
+						var str =  "", dot = ".", col = ":";
+						var name = texture.name || "texture";
+						var option = document.createElement("option");
+						option.text = str+texture.id+dot+name+col+texture.id;
+						option.value = texture.id;
+						texture_droplist.appendChild( option );
+					})( textures.shift() );
+
+				} catch(err){ console.warn( selector, "did not found!" ); }
+
 			};
 
 			TextureManager.prototype.remove = function(){
 			//	params: {number:entity.id} or {object:entity} 
+			//	dependences: texture_droplist {HTML select element}
 
 				if ( arguments.length < 1 ) return;
 
@@ -993,23 +980,22 @@
 					}
 				}
 
-			//	global const "texture_droplist" is defined in TextureTab.js;
-			//	var texture_droplist = document.getElementById("texture-entities-droplist");
+				try {
 
-				if ( !texture_droplist ) return;
+				//	global const "texture_droplist" is defined in TextureTab.js;
+					var selector = "select#texture-entities-droplist";
+					var texture_droplist = document.querySelector(selector);
 
-			//	Remove options.
-				while ( remove_ids.length ) (function( id ){
-					var selector = "option[value='" + id.toString() + "']"; // console.log( selector );
-					var option = texture_droplist.querySelector( selector ); // console.log(  option  );
-					option && option.remove();
-				})( remove_ids.shift() );
+					if ( !texture_droplist ) return;
 
-			};
+				//	Remove options.
+					while ( remove_ids.length ) (function( id ){
+						var selector = "option[value='" + id.toString() + "']"; // console.log( selector );
+						var option = texture_droplist.querySelector( selector ); // console.log(  option  );
+						option && option.remove();
+					})( remove_ids.shift() );
 
-			TextureManager.prototype.clear = function(){
-
-				this.length = 0;
+				} catch(err){ console.warn( selector, "did not found!" ); }
 
 			};
 
@@ -1024,6 +1010,12 @@
 
 			};
 
+			TextureManager.prototype.clear = function(){
+
+				this.length = 0;
+
+			};
+
 		//	Create texture managers.
 
 			const texture_entities = new TextureManager(); // texture entities array, important!.
@@ -1031,69 +1023,117 @@
 
 		</script>
 
-		<script>
+		<script> // src="/ecs/engine/src/editors/helpers.js">
+
+		//	helpers.
+
+			function getMaterialByEntityId( value ){
+
+				var material_droplist = document.querySelector("select#material-entities-droplist"); // important!
+
+				if ( arguments.length ) 
+					var id = parseInt( value );
+				else
+					var id = parseInt( material_droplist.value );
+
+				if ( id === NaN ) return;
+
+				return material_entities.find( function( material ){
+					return material.id === id;
+				});
+			}
+
+			function getTextureByEntityId( value ){
+
+				var texture_droplist = document.querySelector("select#texture-entities-droplist"); // important!
+
+				if ( arguments.length ) 
+					var id = parseInt( value );
+				else
+					var id = parseInt( texture_droplist.value );
+
+				if ( id === NaN ) return;
+
+				return texture_entities.find( function( texture ){
+					return texture.id === id;
+				});
+			}
+
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/UndoArray.js">
+
+		//	UndoArray Class (extends Array class).
+
+			function UndoArray(){
+				var array = new Array(0);
+				Object.setPrototypeOf( array, UndoArray.prototype );
+				return array; // important!
+			}
+
+			UndoArray.prototype = Object.create(Array.prototype); // important!
+			UndoArray.prototype.clear = function(){ this.length = 0; };
+			UndoArray.prototype.move = function( old_index, new_index ){
+				if (new_index >= this.length) {
+					var k = new_index - this.length + 1;
+					while (k--) {
+						this.push(undefined);
+					}
+				}
+				this.splice(new_index, 0, this.splice(old_index, 1)[0]);
+			}
+
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/TextureEditor.js">
 
 		//	TextureEditor.js
 
-			const textureEditor = (function(){
-
-			//	UndoArray Class (extends Array class).
-
-				function UndoArray(){
-					var array = new Array(0);
-					Object.setPrototypeOf( array, UndoArray.prototype );
-					return array; // important!
-				}
-
-				UndoArray.prototype = Object.create(Array.prototype); // important!
-				UndoArray.prototype.clear = function(){ this.length = 0; };
-				UndoArray.prototype.move = array_move.bind(UndoArray.prototype); // TO BE TESTED!!!
-
-				const undo = new UndoArray(); debugMode && console.log( {"undo": undo} );
-				const redo = new UndoArray(); debugMode && console.log( {"redo": redo} );
-
-			//
+			const textureEditor = (function( texture_entities, textureViewer ){
 
 				const RAD2DEG = THREE.Math.RAD2DEG;
 				const DEG2RAD = THREE.Math.DEG2RAD;
 
+				const undo = new UndoArray(); debugMode && console.log( {"undo": undo} );
+				const redo = new UndoArray(); debugMode && console.log( {"redo": redo} );
+
 			//	droplists.
 
-				const map_droplist    = document.getElementById("material-map-droplist");
-				const key_droplist    = document.getElementById("texture-key-droplist");
-				const vector_droplist = document.getElementById("texture-vector-droplist");
-				const entity_droplist = document.getElementById("texture-entities-droplist");
+				const map_droplist    = document.querySelector("select#material-map-droplist");
+				const key_droplist    = document.querySelector("select#texture-key-droplist");
+				const vector_droplist = document.querySelector("select#texture-vector-droplist");
+				const entity_droplist = document.querySelector("select#texture-entities-droplist");
 
 			//	mouse inputs.
 
-				const increase_v = document.getElementById("texture-value-increase");
-				const increase_x = document.getElementById("texture-vector-x-increase");
-				const increase_y = document.getElementById("texture-vector-y-increase");
+				const increase_v = document.querySelector("li#texture-value-increase");
+				const increase_x = document.querySelector("li#texture-vector-x-increase");
+				const increase_y = document.querySelector("li#texture-vector-y-increase");
 
-				const decrease_v = document.getElementById("texture-value-decrease");
-				const decrease_x = document.getElementById("texture-vector-x-decrease");
-				const decrease_y = document.getElementById("texture-vector-y-decrease");
+				const decrease_v = document.querySelector("li#texture-value-decrease");
+				const decrease_x = document.querySelector("li#texture-vector-x-decrease");
+				const decrease_y = document.querySelector("li#texture-vector-y-decrease");
 
 			//	keyboard inputs.
 
-				const vector_x    = document.getElementById("texture-vector-x-input");
-				const vector_y    = document.getElementById("texture-vector-y-input");
-				const text_input  = document.getElementById("texture-text-input");
-				const value_input = document.getElementById("texture-value-input");
+				const vector_x    = document.querySelector("input#texture-vector-x-input");
+				const vector_y    = document.querySelector("input#texture-vector-y-input");
+				const text_input  = document.querySelector("input#texture-text-input");
+				const value_input = document.querySelector("input#texture-value-input");
 
 			//	texture tab buttons.
 
-				const exit_button = document.getElementById("texture-exit-mode");
-				const redo_button = document.getElementById("texture-redo-button");
-				const undo_button = document.getElementById("texture-undo-button");
-				const create_button = document.getElementById("create-texture-button");
-				const replace_button = document.getElementById("replace-image-button");
-				const needsUpdate_button = document.getElementById("texture-needs-update");
+				const exit_button = document.querySelector("div#texture-exit-mode");
+				const redo_button = document.querySelector("div#texture-redo-button");
+				const undo_button = document.querySelector("div#texture-undo-button");
+				const create_button = document.querySelector("div#create-texture-button");
+				const replace_button = document.querySelector("div#replace-image-button");
+				const needsUpdate_button = document.querySelector("div#texture-needs-update");
 
 			//	texture tab file inputs.
 
-				const image_fileinput = document.getElementById("image-file-input");
-				const texture_fileinput = document.getElementById("texture-file-input");
+				const image_fileinput = document.querySelector("input#image-file-input");
+				const texture_fileinput = document.querySelector("input#texture-file-input");
 
 			//	TextureEditor class (extends THREE.Texture Class).
 			//	A THREE.Texture that holds editor values. Extends THREE.Texture.
@@ -1238,40 +1278,6 @@
 
 				})();
 
-			//	helpers.
-
-				function getMaterialByEntityId( value ){
-
-					var material_droplist = document.getElementById("material-entities-droplist"); // important!
-
-					if ( arguments.length ) 
-						var id = parseInt( value );
-					else
-						var id = parseInt( material_droplist.value );
-
-					if ( id === NaN ) return;
-
-					return material_entities.find( function( material ){
-						return material.id === id;
-					});
-				}
-
-				function getTextureByEntityId( value ){
-
-					var texture_droplist = document.getElementById("texture-entities-droplist"); // important!
-
-					if ( arguments.length ) 
-						var id = parseInt( value );
-					else
-						var id = parseInt( texture_droplist.value );
-
-					if ( id === NaN ) return;
-
-					return texture_entities.find( function( texture ){
-						return texture.id === id;
-					});
-				}
-
 			//	add to undo/redo.
 
 				function addtoUndo(){
@@ -1298,55 +1304,13 @@
 					return;
 				}
 
-				function resetTextureViewer(){
-					disposeTextureViewerMaterial();
-					textureViewerMaterial.color.setHex(0x000000);
-					textureViewerCenter.position.set(-125, 0.1, 125); // reset!
-				}
-
-				function disposeTextureViewerMaterial(){
-
-				//	dispose textures.
-					(function( material ){
-						material && material.map && material.map.dispose && material.map.dispose();
-						material && material.bumpMap && material.bumpMap.dispose && material.bumpMap.dispose();
-						material && material.alphaMap && material.alphaMap.dispose && material.alphaMap.dispose();
-						material && material.normalMap && material.normalMap.dispose && material.normalMap.dispose();
-						material && material.emissiveMap && material.emissiveMap.dispose && material.emissiveMap.dispose();
-						material && material.roughnessMap && material.roughnessMap.dispose && material.roughnessMap.dispose();
-						material && material.metalnessMap && material.metalnessMap.dispose && material.metalnessMap.dispose();
-						material && material.displacementMap && material.displacementMap.dispose && material.displacementMap.dispose();
-						material && material.lightMap && material.lightMap.dispose && material.lightMap.dispose();
-						material && material.envMap && material.envMap.dispose && material.envMap.dispose();
-						material && material.aoMap && material.aoMap.dispose && material.aoMap.dispose();
-					//	material && material.dispose && material.dispose();
-					})( textureViewerMaterial );
-
-				//	remove textures.
-					(function( material ){
-						material.map = null;
-						material.bumpMap = null;
-						material.alphaMap = null;
-						material.normalMap = null;
-						material.emissiveMap = null;
-						material.roughnessMap = null;
-						material.metalnessMap = null;
-						material.displacementMap = null;
-						material.lightMap = null;
-						material.envMap = null;
-						material.aoMap = null;
-					})( textureViewerMaterial );
-
-					textureViewerMaterial.needsUpdate = true; // important!
-				}
-
 			//	exit from edit mode.
 
 				function exitFromEditMode(){
 					editor.reset();
 					resetUIValues();
 					clearUndoRedo();
-					resetTextureViewer();
+					textureViewer.reset();
 					return;
 				}
 
@@ -1391,8 +1355,8 @@
 					vector_droplist.addEventListener( "change", vector_droplist.blur );
 					entity_droplist.addEventListener( "change", entity_droplist.blur );
 
-					document.getElementById("material-map-droplist").addEventListener( "change", onSelectChange );
-					document.getElementById("material-entities-droplist").addEventListener( "change", onSelectChange );
+				//	document.getElementById("material-map-droplist").addEventListener( "change", onSelectChange );
+				//	document.getElementById("material-entities-droplist").addEventListener( "change", onSelectChange );
 
 					function onSelectChange(){
 
@@ -2168,29 +2132,33 @@
 			//	Synchronize texture with texture editor (brige).
 			//	KEEP IN MIND: watchers update only if the value has been changed.
 
-				(function( editor,textureViewerMaterial ){
+				(function( editor,textureViewer ){
 
-					var interval;
+				//	var interval;
 					var texture; // imporant!
+				//	var editor = textureEditor;
+				//	var viewer = textureViewer;
 
 					watch( entity_droplist, "onchange", function( property, event, value ){
-						texture = texture_entities.getTextureById( value ); // id.
+						texture = getTextureByEntityId( value ); // id.
 					});
 
 				//	Vectors.
+
 					watch( editor.center, function( key, action, value ){
 						debugMode && console.log( "editor.center:", key, action, value );
 						if (texture) texture.center[ key ] = editor.center[ key ];
 						if ( key === "x" ) 
-							textureViewerCenter.position.x = -125 + round(250*editor.center[key], 2); // important! (corect)
+							textureViewer.center.position.x = -125 + round(250*editor.center[key], 2); // important! (corect)
 						if ( key === "y" ) 
-							textureViewerCenter.position.z =  125 - round(250*editor.center[key], 2); // important! (corect)
+							textureViewer.center.position.z =  125 - round(250*editor.center[key], 2); // important! (corect)
 						if ( vector_droplist.value === "center" ) {
 							if ( key === "x" ) vector_x.value = editor.center[key].toFixed(2); // display.
 							if ( key === "y" ) vector_y.value = editor.center[key].toFixed(2); // display.
 						}
 
 					});
+
 					watch( editor.offset, function( key, action, value ){
 						debugMode && console.log( "editor.offset:", key, action, value );
 						if (texture) texture.offset[ key ] = editor.offset[ key ];
@@ -2199,6 +2167,7 @@
 							if ( key === "y" ) vector_y.value = editor.offset[key].toFixed(2);
 						}
 					});
+
 					watch( editor.repeat, function( key, action, value ){
 						debugMode && console.log( "editor.repeat:", key, action, value );
 						if (texture) texture.repeat[ key ] = editor.repeat[ key ];
@@ -2209,11 +2178,13 @@
 					});
 
 				//	Numbers.
+
 					watch( editor, "anisotropy", function( key, action, value ){
 						debugMode && console.log( "editor:", key, action, value );
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ].toFixed(2);
 					});
+
 					watch( editor, "rotation", function( key, action, value ){
 						debugMode && console.log( "editor:", key, action, value );
 						if (texture) texture[ key ] = editor[ key ];
@@ -2222,114 +2193,134 @@
 					});
 
 				//	Strings.
+
 					watch( editor, "name", function( key, action, value ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) text_input.value = editor[ key ];
 					});
+
 					watch( editor, "uuid", function( key, action, value ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) text_input.value = editor[ key ];
 					});
 
 				//	Constants.
+
 					watch( editor, "format", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "mapping", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "wrapS", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "wrapT", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "minFilter", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "magFilter", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "type", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = editor[ key ];
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
 
 				//	Boolean.
+
 					watch( editor, "flipY", function( key, action, value, oldValue ){
 					//	debugMode && console.log( "editor:", key, action, value );
 						if (texture) texture[ key ] = Boolean(editor[key]);
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "premultiplyAlpha", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = Boolean(editor[key]);
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "matrixAutoUpdate", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = Boolean(editor[key]);
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
+
 					watch( editor, "generateMipmaps", function( key, action, value, oldValue ){
 						if (texture) texture[ key ] = Boolean(editor[key]);
 						if ( key_droplist.value === key ) value_input.value = editor[ key ];
-						if ( textureViewerMaterial && textureViewerMaterial.map ) {
-							textureViewerMaterial.needsUpdate = true;
-							textureViewerMaterial.map.needsUpdate = true;
+						if ( textureViewer.material && textureViewer.material.map ) {
+							textureViewer.material.needsUpdate = true;
+							if (textureViewer.material.map.image !== undefined) 
+								textureViewer.material.map.needsUpdate = true;
 						}
 					});
 
 				//	Texture needsUpdate button.
 
-				//	watch( editor, "needsUpdate", function( key, action, value ){
-				//		if ( texture ) texture[key] = Boolean(editor[key]); // copy.
-				//		if ( key_droplist.value === key ) value_input.value = editor[ key ];
-				//	});
 					needsUpdate_button.addEventListener( "click", function(){
 						if ( texture && texture.image ) texture.needsUpdate = true;
 					});
@@ -2340,26 +2331,31 @@
 					//	clearTimeout( interval );
 					});
 
-				})( editor,textureViewerMaterial );
+				})( editor, textureViewer );
 
 				return editor;  // important!
 
-			})();
+			})( texture_entities, textureViewer );
 
 		</script>
 
-		<script>
+	<!-- Texture Viewer -->
 
-		//	Texture Viewer.
+		<script> // src="/ecs/engine/src/editors/texture-editor/create-texture-input-watcher.js">
 
-			(function(input, texture_droplist){
+			(function(viewer,input,droplist,entities){
 
-			//	var input = document.getElementById("texture-file-input");
-			//	var texture_droplist = document.getElementById("texture-entities-droplist");
+			//	var viewer = textureViewer;
+			//	var entities = texture_entities;
+			//	var input = document.querySelector("input#texture-file-input");
+			//	var droplist = document.querySelector("select#texture-entities-droplist");
 
-				input.addEventListener( "change", function(){
+			//	Add watcher.
 
-					if ( input.files.length == 0 ) return;
+				watch( input, "onchange", function(property, action, files){
+
+					if ( files.length === 0 ) return;
+
 					var file = input.files[0];
 
 					var img = new Image();
@@ -2372,20 +2368,23 @@
 						var context = canvas.getContext( "2d" );
 						context.drawImage( img, 0, 0, canvas.width, canvas.height );
 						debugMode && console.log( canvas );
+
 					//	create new texture.
 						var texture = new THREE.Texture(canvas);
 						debugMode && console.log( texture );
 						texture.name = file.name;
 						texture.sourceFile = file.name;
 						texture.wrapS = texture.wrapT = 1000; // THREE.RepeatWrapping.
-						texture_entities.add( texture ); // TextureManager.
+						entities.add( texture ); // texture manager.
+
 					});
 
-					//
-					//	textureViewerMaterial.map = texture;
-					//	textureViewerMaterial.needsUpdate = true; // important!
-					//	textureViewerMaterial.map.needsUpdate = true; // important!
-					//
+					////////////////////////////////////////////////////////////////////////////
+					//	textureViewer.material.map = texture;                                 //
+					//	textureViewer.material.needsUpdate = true; // important!              //
+					//	if ( textureViewer.material.map && textureViewer.material.map.image ) //
+					//		textureViewer.material.map.needsUpdate = true; // important!      //
+					////////////////////////////////////////////////////////////////////////////
 
 					var reader = new FileReader();
 					reader.addEventListener("load", function() {
@@ -2398,26 +2397,35 @@
 				});
 
 			})(
+				textureViewer,
 				document.getElementById("texture-file-input"),
-				document.getElementById("texture-entities-droplist")
+				document.getElementById("texture-entities-droplist"),
+				texture_entities
 			);
 
-		//	Replace image.
+		</script>
 
-			(function(input, texture_droplist){
+		<script> // src="/ecs/engine/src/editors/texture-editor/replace-texture-image-watcher.js">
 
-			//	var input = document.getElementById("image-file-input");
-			//	var texture_droplist = document.getElementById("texture-entities-droplist");
+		//	Replace image watcher.
 
-				input.addEventListener( "change", function(){
+			(function(viewer,input,droplist){
 
-					if ( input.files.length == 0 ) return;
+			//	var viewer = textureViewer;
+			//	var input = document.querySelector("input#image-file-input");
+			//	var droplist = document.querySelector("select#texture-entities-droplist");
+
+			//	Add watcher.
+
+				watch( input, "onchange", function(property, action, files){
+
+					if ( files.length === 0 ) return;
+
 					var file = input.files[0];
 
 				//	get texture.
-					if ( texture_droplist.value === "" ) return; // texture.id, string.
-					var texture = texture_entities.getTextureById( texture_droplist.value ); // texture.id, string.
-					if ( !texture ) return;
+					var texture = getTextureByEntityId( droplist.value ); // string.
+					if ( !texture ) return; debugMode && console.log( texture );
 
 					var img = new Image();
 					img.addEventListener("load", function(){
@@ -2429,21 +2437,17 @@
 						var context = canvas.getContext( "2d" );
 						context.drawImage( img, 0, 0, canvas.width, canvas.height );
 						debugMode && console.log( canvas );
-					//	texture has been gotten.
+
+					//	texture has gotten.
 						if ( !texture ) return;
 						texture.image = canvas;
 						texture.name = file.name;
 						texture.sourceFile = file.name;
-						if ( texture.image !== undefined ) {
-							texture.needsUpdate = true; // important!
-							textureViewerMaterial.needsUpdate = true; // important!
-						}
-					//	textureViewerMaterial.map = texture;
-					//	if ( textureViewerMaterial.map.image !== undefined )
-					//		textureViewerMaterial.map.needsUpdate = true; // important!
-					//	TODO: Update tetxture entity option text.
-					});
+						if ( texture.image !== undefined ) texture.needsUpdate = true; // important!
+						if ( viewer && viewer.material ) viewer.material.needsUpdate = true; // important!
+					//	TODO: Update texture entity option text.
 
+					});
 
 					var reader = new FileReader();
 					reader.addEventListener("load", function() {
@@ -2456,72 +2460,372 @@
 				});
 
 			})(
-				document.getElementById("image-file-input"),
-				document.getElementById("texture-entities-droplist")
+				textureViewer, // texture viewer.
+				document.querySelector("input#image-file-input"), // image file input.
+				document.querySelector("select#texture-entities-droplist") // texture entities droplist.
 			);
 
-			//	function makePowerOfTwo( image ) {
-			//		if ( image instanceof HTMLImageElement || image instanceof HTMLCanvasElement || image instanceof ImageBitmap ) {
-			//			if ( _canvas === undefined ) _canvas = document.createElementNS( 'http://www.w3.org/1999/xhtml', 'canvas' );
-			//			_canvas.width = _Math.floorPowerOfTwo( image.width );
-			//			_canvas.height = _Math.floorPowerOfTwo( image.height );
-			//			var context = _canvas.getContext( '2d' );
-			//			context.drawImage( image, 0, 0, _canvas.width, _canvas.height );
-			//			console.warn( 'THREE.WebGLRenderer: image is not power of two (' + image.width + 'x' + image.height + '). Resized to ' + _canvas.width + 'x' + _canvas.height );
-			//			return _canvas;
-			//		}
-			//		return image;
-			//	}
+		</script>
 
-			(function( 
-				editor,
-				entity_droplist,
-				vector_droplist,
-				texture_entities,
-				textureViewerCenter,
-				textureViewerMaterial
-			){
+		<script> // src="/ecs/engine/src/editors/texture-editor/texture-viewer-center-watcher.js">
+
+		//	Texture Viewer center watcher.
+
+			(function( editor,viewer,getTextureByEntityId,droplist){
+
+				var texture;
+			//	var editor = textureEditor;
+			//	var viewer = textureViewer;
+			//	var droplist = document.querySelector("select#texture-entities-droplist");
 
 			//	Add watchers.
 
-			//	var entity_droplist = document.getElementById("texture-entities-droplist");
+				watch( droplist, "onchange", function( property, event, value ){
 
-				watch( entity_droplist, "onchange", function( property, event, value ){
+					texture = getTextureByEntityId( value );
+
 				//
 					if ( value === "" ) {
-						textureViewerMaterial.map = null;
-						textureViewerMaterial.needsUpdate = true; // important!
-						textureViewerMaterial.color.setHex(0x000000); // important!
+						viewer.material.map = null;
+						viewer.material.needsUpdate = true; // important!
+						viewer.material.color.setHex(0x000000); // important!
 					//	center: (x,y) = (0,0) <=> (x,z) = (-125,125) important!
-						textureViewerCenter.position.set(-125, 0.1, 125); // reset.
+						viewer.center.position.set(-125, 0.1, 125); // reset.
 						return;
 					}
 				//
-					var texture = texture_entities.getTextureById( value );
 					if ( !texture )  {
-						textureViewerMaterial.map = null;
-						textureViewerMaterial.needsUpdate = true; // important!
-						textureViewerMaterial.color.setHex(0x000000); // important!
+						viewer.material.map = null;
+						viewer.material.needsUpdate = true; // important!
+						viewer.material.color.setHex(0x000000); // important!
 					//	center: (x,y) = (0,0) <=> (x,z) = (-125,125) important!
-						textureViewerCenter.position.set(-125, 0.1, 125); // reset!
+						viewer.center.position.set(-125, 0.1, 125); // reset!
 						return;
 					}
 				//
 					debugMode && console.log( texture );
-					textureViewerMaterial.color.setHex(0xffffff); // important!
-					textureViewerMaterial.map = texture;
-					textureViewerMaterial.needsUpdate = true; // important!
-					if ( textureViewerMaterial.map.image !== undefined ) {
-						textureViewerMaterial.map.needsUpdate = true; // important!
+					viewer.material.color.setHex(0xffffff); // important!
+					viewer.material.map = texture;
+					viewer.material.needsUpdate = true; // important!
+					if ( viewer.material.map.image !== undefined ) {
+						viewer.material.map.needsUpdate = true; // important!
 					}
+
+				//	Update viewer center helper.
+					viewer.center.position.x = -125 + (250 * editor.center.x); // important! (corect)
+					viewer.center.position.z =  125 - (250 * editor.center.y); // important! (corect)
+
 				});
 
 			})( 
-				textureEditor, document.getElementById("texture-entities-droplist"),
-				document.getElementById("texture-vector-droplist"),texture_entities, 
-				textureViewerCenter, textureViewerMaterial
+				textureEditor, textureViewer, getTextureByEntityId,
+				document.querySelector("select#texture-entities-droplist")
 			);
 
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/texture-viewer-center-watcher.js">
+
+		//	EXPERIMENTAL.
+
+		//	Experimental (Independent texture viewer center helper).
+		//	if not texture entity selected ( !entity_droplist.value )
+		//	move texture viewer center but not update texture editor.
+
+			(function(viewer,vector_x,vector_y,increase_x,decrease_x,increase_y,decrease_y,droplist){
+
+			//	var viewer     = textureViewer;
+			//	var vector_x   = document.querySelector("input#texture-vector-x-input");
+			//	var vector_y   = document.querySelector("input#texture-vector-y-input");
+			//	var increase_x = document.querySelector("li#texture-vector-x-increase");
+			//	var decrease_x = document.querySelector("li#texture-vector-x-decrease");
+			//	var increase_y = document.querySelector("li#texture-vector-y-increase");
+			//	var decrease_y = document.querySelector("li#texture-vector-y-decrease");
+			//	var droplist   = document.querySelector("select#texture-entities-droplist");
+
+				var interval;
+
+				increase_x.addEventListener( "mousedown", onDemoMouseDown );
+				decrease_x.addEventListener( "mousedown", onDemoMouseDown );
+				increase_y.addEventListener( "mousedown", onDemoMouseDown );
+				decrease_y.addEventListener( "mousedown", onDemoMouseDown );
+
+				window.addEventListener( "mouseup", function (){
+				//	debugMode && console.log( "on MouseUp:", interval );
+					clearTimeout( interval ); // important!
+				});
+
+				function onDemoMouseDown(){ 
+
+					if ( droplist.value ) return; // important!
+
+					var button = this;
+					var clock = new THREE.Clock();
+
+					interval = setTimeout( function update() {
+
+						var step = 1, max = 125, min = -125;
+
+						if ( button === increase_x || button === decrease_x ) {
+							var value = viewer.center.position.x; // get value from center position (x).
+							if ( button === increase_x ) value = THREE.Math.clamp( value+step, min, max );
+							if ( button === decrease_x ) value = THREE.Math.clamp( value-step, min, max );
+							viewer.center.position.x = value;  // bypass editor (x).
+							vector_x.value = (0.5 + (value/250)).toFixed(2); // bypass editor (x).
+						}
+
+						else if ( button === increase_y || button === decrease_y ) {
+							var value = viewer.center.position.z; // get value from center position (z).
+							if ( button === increase_y ) value = THREE.Math.clamp( value-step, min, max );
+							if ( button === decrease_y ) value = THREE.Math.clamp( value+step, min, max );
+							viewer.center.position.z = value;  // bypass editor (z).
+							vector_y.value = (0.5 - (value/250)).toFixed(2); // bypass editor (z).
+						}
+
+						var dt = clock.getDelta();
+						interval = setTimeout( update, dt );
+					//	debugMode && console.log( "on center update:", interval );
+
+					}, 500);
+
+				}
+
+			})(
+				textureViewer,
+				document.querySelector("input#texture-vector-x-input"), // vector_x,
+				document.querySelector("input#texture-vector-y-input"), // vector_y,
+				document.querySelector("li#texture-vector-x-increase"), // increase_x,
+				document.querySelector("li#texture-vector-x-decrease"), // decrease_x,
+				document.querySelector("li#texture-vector-y-increase"), // increase_y,
+				document.querySelector("li#texture-vector-y-decrease"), // decrease_y,
+				document.querySelector("select#texture-entities-droplist") // entity_droplist,
+			);
+
+		</script>
+
+		<script> // src="/ecs/engine/src/editors/texture-editor/texture-viewer-center-watcher.js">
+
+		//	EXPERIMENTAL.
+		//	Overwrite vector inputs reset.
+
+		//	Vector droplist on change watchers (Experimental).
+		//	Experimental (Independent texture viewer center helper).
+		//	if not texture entity selected ( !entity_droplist.value )
+		//	always display the texture viewer center helper value.
+
+			(function(viewer,vector_x,vector_y,vector_droplist,entity_droplist){
+
+			//	var viewer   = textureViewer;
+			//	var vector_x = document.querySelector("input#texture-vector-x-input"); // vector_x,
+			//	var vector_y = document.querySelector("input#texture-vector-y-input"); // vector_y,
+			//	var vector_droplist = document.querySelector("select#texture-vector-droplist"); // vector_droplist,
+			//	var entity_droplist = document.querySelector("select#texture-entities-droplist") // entity_droplist,
+
+				watch( vector_droplist, "onchange", function( property, event, value ){
+
+					if ( entity_droplist.value === "" ) {
+						vector_x.value = (0.5 + (viewer.center.position.x/250)).toFixed(2); // display center value (x).
+						vector_y.value = (0.5 - (viewer.center.position.z/250)).toFixed(2); // display center value (z).
+					}
+
+				});
+
+				watch( entity_droplist, "onchange", function( property, event, value ){
+
+					if ( value === "" ) {
+						vector_x.value = (0.5 + (viewer.center.position.x/250)).toFixed(2); // display center value (x).
+						vector_y.value = (0.5 - (viewer.center.position.z/250)).toFixed(2); // display center value (z).
+					}
+
+				});
+
+			})(
+				textureViewer, // viewer
+				document.querySelector("input#texture-vector-x-input"), // vector_x,
+				document.querySelector("input#texture-vector-y-input"), // vector_y,
+				document.querySelector("select#texture-vector-droplist"), // vector_droplist,
+				document.querySelector("select#texture-entities-droplist") // entity_droplist,
+			);
+
+		</script>
+
+		<script src="/ecs/engine/editor/ViewportTab.js"></script>
+
+		<script>
+/*
+			//	Viewer scene.
+
+				const scene = (function(){
+					var scene = new THREE.Scene();
+					scene.name = "viewer scene";
+					return scene;
+				})();
+
+				const camera = (function(){
+				//	var aspect = canvas.clientWidth / canvas.clientWidth;
+					var camera  = new THREE.OrthographicCamera( -128,128,128,-128, 1, 1000 );
+					camera.name = "viewer camera";
+					camera.position.y = 10;
+					camera.lookAt( 0,0,0 );
+					scene.add( camera );
+					return camera;
+				})();
+
+				const light = (function(){
+					var light = new THREE.DirectionalLight( 0xffffff, 0.75 );
+					light.name = "viewer light";
+					camera.position.set( 0,10,0 );
+					scene.add( light );
+					return light;
+				})();
+
+				const grid = (function(){
+					var helper = new THREE.GridHelper( 250, 10, 0x444444, 0x444444 );
+					helper.name = "viewer grid";
+					helper.position.y = 0.01;
+					scene.add( helper );
+					return helper;
+				})();
+
+				const material = (function(){
+					var mesh = new THREE.Mesh(
+						new THREE.PlaneGeometry( 252, 252, 1, 1 ).rotateX(-Math.PI/2),
+						new THREE.MeshLambertMaterial({ opacity:1, color:0xffffff })
+					);  
+					mesh.name = "texture viewer";
+					mesh.material.name = "TextureViewerMaterial";
+					material_entities.add( mesh.material );
+					scene.add( mesh );
+					return mesh.material;
+				})();
+
+				const helper = (function(){
+
+					var object = new THREE.Object3D(); // helper.
+					var material = new THREE.LineBasicMaterial( { color: 0x000000 } );
+
+				//	cycle.
+
+					(function(){
+						var cycleGeometry = new THREE.CircleGeometry(5,32).rotateX(-Math.PI/2);
+						var geometry = new THREE.EdgesGeometry( cycleGeometry );
+						var segments = new THREE.LineSegments( geometry, material );
+						object.add( segments );
+					})();
+
+				//	haircross.
+
+					(function(){
+						var geometry = new THREE.Geometry();
+						geometry.vertices.push(
+							new THREE.Vector3( -10, 0, 0 ),
+							new THREE.Vector3(  10, 0, 0 )
+						);
+						var segments = new THREE.LineSegments( geometry, material );
+						object.add( segments );
+					})();
+
+					(function(){
+						var geometry = new THREE.Geometry();
+						geometry.vertices.push(
+							new THREE.Vector3( 0, 0, -10 ),
+							new THREE.Vector3( 0, 0,  10 )
+						);
+						var segments = new THREE.LineSegments( geometry, material );
+						object.add( segments );
+					})();
+
+					scene.add( object );
+					return object;
+				})();
+
+				helper.position.y = 0.1; // important!
+				debugMode && console.log( helper );
+				textureViewerPointer = helper; // global, important!
+
+			//  Renderer.
+
+				const renderer = new THREE.WebGLRenderer({
+					alpha: true,  // for transparent rendering set alpha:true, important!
+					canvas: canvas,
+					antialias: true,
+					preserveDrawingBuffer: true,
+				});
+
+				renderer.gammaInput = true;
+				renderer.gammaOutput = true;
+				renderer.shadowMap.enabled = true;
+				renderer.setClearAlpha( 0 ); // for transparent rendering set clear alpha: 0.
+				renderer.setClearColor( 0x000000, 0 ); // for transparent rendering set clear alpha: 0.
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( canvas.width, canvas.height );
+				renderer.domElement.style.background = "none";  // transparent rendering. important!
+
+				(function render(){
+					requestAnimationFrame( render );
+					renderer.render( scene, camera );
+				})();
+*/
+/*
+			(function(textureViewer,input,texture_droplist){
+
+			//	var input = document.querySelector("input#image-file-input");
+			//	var texture_droplist = document.querySelector("select#texture-entities-droplist");
+
+				input.addEventListener( "change", function(){
+
+					if ( input.files.length == 0 ) return;
+					debugMode && console.log( input.files );
+
+				//	get texture.
+					if ( texture_droplist.value === "" ) return; // texture.id, string.
+					var texture = getTextureByEntityId( texture_droplist.value ); // texture.id, string.
+					if ( !texture ) return;
+
+					var file = input.files[0];
+
+					var img = new Image();
+					img.addEventListener("load", function(){
+
+					//	make power of two.
+						var canvas = document.createElement("canvas");
+						canvas.width = THREE.Math.floorPowerOfTwo( img.width );
+						canvas.height = THREE.Math.floorPowerOfTwo( img.height );
+						var context = canvas.getContext( "2d" );
+						context.drawImage( img, 0, 0, canvas.width, canvas.height );
+						debugMode && console.log( canvas );
+
+					//	texture has been gotten.
+						if ( !texture ) return;
+						texture.image = canvas;
+						texture.name = file.name;
+						texture.sourceFile = file.name;
+						if ( texture.image !== undefined ) texture.needsUpdate = true; // important!
+						textureViewer.material.needsUpdate = true; // important!
+					//	TODO: Update texture entity option text.
+
+					});
+
+					//	textureViewer.material.map = texture;
+					//	if ( textureViewer.material.map.image !== undefined )
+					//		textureViewer.material.map.needsUpdate = true; // important!
+
+					var reader = new FileReader();
+					reader.addEventListener("load", function() {
+						img.name = file.name;
+						img.src = reader.result;
+					});
+
+					reader.readAsDataURL(file);
+
+				});
+
+			})(
+				textureViewer,
+				document.querySelector("input#image-file-input"),
+				document.querySelector("select#texture-entities-droplist")
+			);
+*/
 		</script>
 
 		<script>
@@ -2626,7 +2930,22 @@
 */
 		</script>
 
-		<script src="/ecs/engine/editor/ViewportTab.js"></script>
+		<script>
+
+			//	function makePowerOfTwo( image ) {
+			//		if ( image instanceof HTMLImageElement || image instanceof HTMLCanvasElement || image instanceof ImageBitmap ) {
+			//			if ( _canvas === undefined ) _canvas = document.createElementNS( 'http://www.w3.org/1999/xhtml', 'canvas' );
+			//			_canvas.width = _Math.floorPowerOfTwo( image.width );
+			//			_canvas.height = _Math.floorPowerOfTwo( image.height );
+			//			var context = _canvas.getContext( '2d' );
+			//			context.drawImage( image, 0, 0, _canvas.width, _canvas.height );
+			//			console.warn( 'THREE.WebGLRenderer: image is not power of two (' + image.width + 'x' + image.height + '). Resized to ' + _canvas.width + 'x' + _canvas.height );
+			//			return _canvas;
+			//		}
+			//		return image;
+			//	}
+
+		</script>
 
 		<script>
 
@@ -2634,6 +2953,30 @@
 			TabUI.Texture.tab.classList.add("in","active");
 		//
 			localPlayer.controller.movementSpeed = 10;
+
+		//	test material textures.
+
+			debugMode && (function(){
+
+				var material = new THREE.MeshStandardMaterial({name:"mtl00"});
+				var maps = "map,aoMap,envMap,lightMap,bumpMap,alphaMap,normalMap,specularMap,";
+				    maps +="gradientMap,emissiveMap,metalnessMap,roughnessMap,displacementMap";
+				maps.split(",").forEach( function( key ){
+					if ( key === "envMap" ) 
+						material[ key ] = new THREE.CubeTexture();
+					else
+						material[ key ] = new THREE.Texture();
+				}); debugMode && console.log( material );
+
+			//	Add texture entities.
+				for ( var key in material ) {
+					material[key] && material[key].isTexture
+					&& texture_entities.add( material[key] );
+				}
+
+			//	material_entities.add( material );
+
+			})();
 
 		//	Entities.
 
@@ -2650,20 +2993,6 @@
 		//	//	cube.add( sphere );
 		//		localPlayer.add( cube );
 		//	})();
-
-		//	box coluctions.
-
-			debugMode && (function(){
-
-				var material = new THREE.MeshStandardMaterial({name:"mtl00"});
-				var maps = "map,aoMap,envMap,lightMap,bumpMap,alphaMap,normalMap,specularMap,";
-				maps += "gradientMap,emissiveMap,metalnessMap,roughnessMap,displacementMap";
-				material.envMap = new THREE.CubeTexture();
-				maps.split(",").forEach( function( key ){
-					if ( key !== "envMap" ) material[ key ] = new THREE.Texture();
-				}); debugMode && console.log( material );
-				material_entities.add( material );
-			})();
 
 		//	box coluctions.
 
@@ -2785,7 +3114,7 @@
 		</script>
 
 		<script>
-
+/*
 		//	Add entities.
 
 		//	Add Object3D entities.
@@ -2835,7 +3164,7 @@
 			console.log( {"object3DEditor": object3DEditor} ); // debug!
 			console.log( {"materialEditor": materialEditor} ); // debug!
 			console.log( {"textureEditor" : textureEditor } ); // debug!
-
+*/
 		</script>
 
 	</body>
