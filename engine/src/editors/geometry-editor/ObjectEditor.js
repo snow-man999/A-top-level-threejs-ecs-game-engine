@@ -51,30 +51,3 @@
 	const objectEditor = new ObjectEditor(); // object3D.
 //	scene.add( ObjectEditor ); // important!
 
-
-
-
-
-
-
-
-
-
-
-
-	//	Edit mode.
-	//	editor.isEditing = !!object;
-	//	object update loop.
-	//	object && (function update(){
-	//		if ( object && editor.isEditing ) {
-	//			object.scale.copy( editor.scale );
-	//			object.rotation.copy( editor.rotation );
-	//			object.position.copy( editor.position );
-	//			editor.requestFrameID = requestAnimationFrame(update);
-	//			return; // important!
-	//		} 
-	//		cancelAnimationFrame( editor.requestFrameID ); // important!
-	//	})();
-	//	keep initial state.
-	//	object && editor.isEditing && addToUndo();
-	//	debugMode && console.log( "editor updated:", object );
