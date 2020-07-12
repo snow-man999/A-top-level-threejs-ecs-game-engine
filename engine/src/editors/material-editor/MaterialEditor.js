@@ -264,6 +264,8 @@
 
 
 
+/*
+
 	//	if ( !material ) {
 	//		editor.reset();
 	//		console.log("editor isEditing:", isEditing);
@@ -276,7 +278,6 @@
 	//	editor.uuid = material.uuid;
 
 
-/*
 	MaterialEditor.prototype.fromJSON = function( json ){
 	//	param: a texture json {object}
 
